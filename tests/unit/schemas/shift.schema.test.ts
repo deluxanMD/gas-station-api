@@ -30,26 +30,46 @@ describe('createShiftSchema', () => {
     jest.useRealTimers();
   });
 
-  it('still accepts just a user id', () => {
-    expect(createShiftSchema.parse({ userId: 7 })).toEqual({ userId: 7 });
+  it('accepts a user with a till and a slot', () => {
+    const body = { userId: 7, tillNumber: 4, slotNumber: 3 };
+
+    expect(createShiftSchema.parse(body)).toEqual(body);
+  });
+
+  it.each([
+    { userId: 7 },
+    { userId: 7, tillNumber: 4 },
+    { userId: 7, slotNumber: 1 },
+    { userId: 7, tillNumber: 0, slotNumber: 1 },
+    { userId: 7, tillNumber: 5, slotNumber: 1 },
+    { userId: 7, tillNumber: 1, slotNumber: 0 },
+    { userId: 7, tillNumber: 1, slotNumber: 4 },
+    { userId: 7, tillNumber: 1.5, slotNumber: 1 },
+    { userId: 7, tillNumber: 1, slotNumber: 1, businessDate: '31/12/2025' },
+  ])('rejects %j', (body) => {
+    expect(createShiftSchema.safeParse(body).success).toBe(false);
   });
 
   it('accepts a client id and a start time recorded offline', () => {
     const body = {
       userId: 7,
+      tillNumber: 1,
+      slotNumber: 2,
       clientId: '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90',
       startTime: '2026-01-08T08:00:00.000Z',
+      businessDate: '2026-01-08',
     };
 
     expect(createShiftSchema.parse(body)).toEqual(body);
   });
 
   it.each([
-    { userId: 7, clientId: 'not-a-uuid' },
-    { userId: 7, startTime: '2026-01-08' },
-    { userId: 7, startTime: '2026-01-10T12:30:00.000Z' },
-    { userId: 7, startTime: '2025-11-01T08:00:00.000Z' },
-  ])('rejects %j', (body) => {
+    { clientId: 'not-a-uuid' },
+    { startTime: '2026-01-08' },
+    { startTime: '2026-01-10T12:30:00.000Z' },
+    { startTime: '2025-11-01T08:00:00.000Z' },
+  ])('rejects %j', (extra) => {
+    const body = { userId: 7, tillNumber: 1, slotNumber: 1, ...extra };
     expect(createShiftSchema.safeParse(body).success).toBe(false);
   });
 });

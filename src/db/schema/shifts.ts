@@ -21,6 +21,21 @@ export const shiftClientIdColumn = `
   ALTER TABLE shift ADD COLUMN IF NOT EXISTS client_id UUID
 `;
 
+// Which till and slot a shift covers, and the business date it belongs to (not always its calendar date).
+// Null on shifts made before tills existed.
+export const shiftTillColumns = `
+  ALTER TABLE shift
+    ADD COLUMN IF NOT EXISTS till_number   INTEGER,
+    ADD COLUMN IF NOT EXISTS slot_number   INTEGER,
+    ADD COLUMN IF NOT EXISTS business_date DATE
+`;
+
+// The same till cannot be worked twice in the same slot of a day, however many cashiers try.
+export const shiftTillSlotIndex = `
+  CREATE UNIQUE INDEX IF NOT EXISTS shift_till_slot_day
+  ON shift (business_date, slot_number, till_number) WHERE till_number IS NOT NULL
+`;
+
 export const shiftClientIdIndex = `
   CREATE UNIQUE INDEX IF NOT EXISTS shift_client_id
   ON shift (client_id) WHERE client_id IS NOT NULL

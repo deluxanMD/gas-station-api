@@ -6,6 +6,9 @@ export interface ShiftRow {
   client_id: string | null;
   start_time: Date;
   end_time: Date | null;
+  till_number: number | null;
+  slot_number: number | null;
+  business_date: string | null;
 }
 
 export interface ShiftWithUserRow extends ShiftRow {
@@ -19,6 +22,11 @@ export interface Shift {
   userId: number;
   startTime: string;
   endTime: string | null;
+  // Which till and slot of the day it covers; null for shifts made before tills existed.
+  tillNumber: number | null;
+  slotNumber: number | null;
+  // YYYY-MM-DD; not always the calendar date of startTime (a night slot runs past midnight).
+  businessDate: string | null;
 }
 
 /** Which records a shift has, so a device can tell what is still missing. */
@@ -26,11 +34,6 @@ export interface ShiftRecordFlags {
   creditTotals: boolean;
   dailySummary: boolean;
   payouts: boolean;
-  fuel: boolean;
-  fuelDelivery: boolean;
-  fuelDip: boolean;
-  lottoReport: boolean;
-  lottoReconciliation: boolean;
 }
 
 export interface ShiftChange extends ShiftWithUser {
@@ -43,11 +46,6 @@ export interface ShiftChangeRow extends ShiftWithUserRow {
   has_credit_totals: boolean;
   has_daily_summary: boolean;
   has_payouts: boolean;
-  has_fuel: boolean;
-  has_fuel_delivery: boolean;
-  has_fuel_dip: boolean;
-  has_lotto_report: boolean;
-  has_lotto_reconciliation: boolean;
 }
 
 /** Shifts that changed after a point in time, and where to continue from. */
@@ -60,8 +58,11 @@ export interface ShiftChanges {
 
 export interface CreateShiftInput {
   userId: number;
+  tillNumber: number;
+  slotNumber: number;
   clientId?: string;
   startTime?: string;
+  businessDate?: string;
 }
 
 export interface ShiftsForDayFilter {

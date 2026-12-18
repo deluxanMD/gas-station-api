@@ -2,7 +2,7 @@ import { LossAttribution } from '@/constants/lottoReconciliation.constants';
 import { createLottoReconciliationSchema } from '@/schemas/lottoReconciliation.schema';
 
 const valid = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   bullock: 80_000,
   bullPayouts: 10_000,
@@ -64,7 +64,9 @@ describe('createLottoReconciliationSchema', () => {
     );
   });
 
-  it('rejects a non-positive shift id', () => {
-    expect(createLottoReconciliationSchema.safeParse({ ...valid, shiftId: 0 }).success).toBe(false);
+  it('rejects an impossible business date', () => {
+    expect(
+      createLottoReconciliationSchema.safeParse({ ...valid, businessDate: '2026-02-31' }).success,
+    ).toBe(false);
   });
 });

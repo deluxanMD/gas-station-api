@@ -1,7 +1,7 @@
 import { createFuelDipSchema } from '@/schemas/fuelDip.schema';
 
 const valid = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   dipAt: '2026-11-09T16:45:00.000Z',
   regularTcVolume: 10000.5,
@@ -19,7 +19,7 @@ describe('createFuelDipSchema', () => {
 
   it('defaults omitted volumes to 0', () => {
     const result = createFuelDipSchema.safeParse({
-      shiftId: 1,
+      businessDate: '2026-11-09',
       userId: 2,
       dipAt: '2026-11-09T00:00:00Z',
     });
@@ -32,7 +32,9 @@ describe('createFuelDipSchema', () => {
     ['a time without an offset', { dipAt: '2026-11-09T22:15:00' }],
     ['an impossible date', { dipAt: '2026-02-31T10:00:00Z' }],
     ['a negative volume', { regularTcVolume: -1 }],
-    ['a non-positive shift id', { shiftId: 0 }],
+    ['no business date', { businessDate: undefined }],
+    ['a malformed business date', { businessDate: '09/11/2026' }],
+    ['an impossible business date', { businessDate: '2026-02-31' }],
   ])('rejects %s', (_name, override) => {
     expect(createFuelDipSchema.safeParse({ ...valid, ...override }).success).toBe(false);
   });

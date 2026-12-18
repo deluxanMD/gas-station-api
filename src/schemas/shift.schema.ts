@@ -1,11 +1,19 @@
+import { env } from '@/config/env';
 import { UserRole } from '@/constants/role.constants';
+import { SHIFT_SLOT_COUNT } from '@/constants/shift.constants';
 import { z } from 'zod';
+import { businessDate } from '@/schemas/businessDate.schema';
 import { clientTimestamp } from '@/schemas/clientTime.schema';
 
 export const createShiftSchema = z.object({
   userId: z.number().int().positive(),
+  // Which of the shop's tills the cashier works, and which of the day's three slots.
+  tillNumber: z.number().int().min(1).max(env.SHIFT_TILL_COUNT),
+  slotNumber: z.number().int().min(1).max(SHIFT_SLOT_COUNT),
   clientId: z.string().uuid().optional(),
   startTime: clientTimestamp.optional(),
+  // The device's own business date; the shop's calendar date at startTime when absent.
+  businessDate: businessDate.optional(),
 });
 
 export const closeShiftBodySchema = z.object({
@@ -23,11 +31,7 @@ export const currentShiftQuerySchema = z.object({
 });
 
 export const listShiftsQuerySchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid date')
-    .optional(),
+  date: businessDate.optional(),
   role: z.nativeEnum(UserRole).optional(),
 });
 

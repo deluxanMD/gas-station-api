@@ -3,7 +3,8 @@ import type { LossAttribution } from '@/constants/lottoReconciliation.constants'
 // Whole cents; the nets and the total can be negative.
 export interface LottoReconciliation {
   id: number;
-  shiftId: number;
+  // YYYY-MM-DD: the business day the record belongs to.
+  businessDate: string;
   userId: number;
   bullock: number;
   bullPayouts: number;
@@ -19,7 +20,7 @@ export interface LottoReconciliation {
 
 export interface LottoReconciliationRow {
   id: number;
-  shift_id: number;
+  business_date: string;
   user_id: number;
   bullock: number;
   bull_payouts: number;

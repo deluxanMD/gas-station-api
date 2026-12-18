@@ -1,6 +1,10 @@
-import { fuelShiftIndex, fuelTable } from '@/db/schema/fuel';
-import { fuelDeliveryBolIndex, fuelDeliveryTable } from '@/db/schema/fuelDelivery';
-import { fuelDipShiftIndex, fuelDipTable } from '@/db/schema/fuelDip';
+import { fuelDayIndex, fuelRekey, fuelTable } from '@/db/schema/fuel';
+import {
+  fuelDeliveryBolIndex,
+  fuelDeliveryRekey,
+  fuelDeliveryTable,
+} from '@/db/schema/fuelDelivery';
+import { fuelDipDayIndex, fuelDipRekey, fuelDipTable } from '@/db/schema/fuelDip';
 import { payoutsShiftIndex, payoutsTable } from '@/db/schema/payouts';
 import { creditTotalsShiftIndex, creditTotalsTable } from '@/db/schema/creditTotals';
 import {
@@ -8,11 +12,13 @@ import {
   dailySummaryReportTable,
 } from '@/db/schema/dailySummaryReport';
 import {
-  lottoReconciliationShiftIndex,
+  lottoReconciliationDayIndex,
+  lottoReconciliationRekey,
   lottoReconciliationTable,
 } from '@/db/schema/lottoReconciliation';
 import {
-  lottoReportShiftIndex,
+  lottoReportDayIndex,
+  lottoReportRekey,
   lottoReportSlipIndex,
   lottoReportSlipTable,
   lottoReportTable,
@@ -30,6 +36,8 @@ import {
   shiftClientIdIndex,
   shiftOpenIndex,
   shiftTable,
+  shiftTillColumns,
+  shiftTillSlotIndex,
 } from '@/db/schema/shifts';
 import { refreshTokenExpiresIndex, refreshTokenTable } from '@/db/schema/refreshToken';
 import { usersTable } from '@/db/schema/users';
@@ -45,6 +53,8 @@ export const schema: readonly string[] = [
   shiftOpenIndex,
   shiftClientIdColumn,
   shiftClientIdIndex,
+  shiftTillColumns,
+  shiftTillSlotIndex,
   creditTotalsTable,
   creditTotalsShiftIndex,
   dailySummaryReportTable,
@@ -52,21 +62,26 @@ export const schema: readonly string[] = [
   payoutsTable,
   payoutsShiftIndex,
   fuelTable,
-  fuelShiftIndex,
+  fuelRekey,
+  fuelDayIndex,
   fuelDeliveryTable,
+  fuelDeliveryRekey,
   fuelDeliveryBolIndex,
   fuelDipTable,
-  fuelDipShiftIndex,
+  fuelDipRekey,
+  fuelDipDayIndex,
   scratchTicketReportTable,
   scratchTicketReportShiftIndex,
   scratchTicketLineTable,
   scratchTicketLineReportIndex,
   lottoReportTable,
-  lottoReportShiftIndex,
+  lottoReportRekey,
+  lottoReportDayIndex,
   lottoReportSlipTable,
   lottoReportSlipIndex,
   lottoReconciliationTable,
-  lottoReconciliationShiftIndex,
+  lottoReconciliationRekey,
+  lottoReconciliationDayIndex,
   idempotencyKeyTable,
   idempotencyKeyCreatedIndex,
 ];

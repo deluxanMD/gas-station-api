@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { UserRole } from '@/constants/role.constants';
+import { requireRole } from '@/middlewares/auth.middleware';
 import {
   close,
   consolidated,
@@ -10,11 +12,14 @@ import {
 
 const router = Router();
 
-router.post('/', create);
+// Only cashiers have shifts, so only they start and stop one.
+const cashierOnly = requireRole(UserRole.Cashier);
+
+router.post('/', cashierOnly, create);
 router.get('/', listShifts);
 router.get('/current', getCurrent);
 router.get('/:id', getById);
 router.post('/consolidated', consolidated);
-router.post('/:id/close', close);
+router.post('/:id/close', cashierOnly, close);
 
 export default router;

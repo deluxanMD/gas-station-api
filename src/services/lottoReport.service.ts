@@ -6,7 +6,6 @@ import {
   PG_UNIQUE_VIOLATION,
 } from '@/constants/database.constants';
 import type { CreateLottoReportInput } from '@/schemas/lottoReport.schema';
-import { assertShiftOpen } from '@/services/shift.service';
 import type {
   LottoAmounts,
   LottoReport,
@@ -33,8 +32,6 @@ const toSlip = (row: LottoSlipRow): LottoSlip => ({
 
 /** Saves a report and its four slips together, so a report never exists without all of them. */
 export const createLottoReport = async (input: CreateLottoReportInput): Promise<LottoReport> => {
-  await assertShiftOpen(input.shiftId, input.recordedAt);
-
   const amountColumns = LOTTO_AMOUNT_FIELDS.map(({ column }) => column).join(', ');
   // $1 report id, $2 type, $3 date, $4 time, then one placeholder per amount.
   const placeholders = LOTTO_AMOUNT_FIELDS.map((_, i) => `$${i + 5}`).join(', ');
@@ -43,10 +40,10 @@ export const createLottoReport = async (input: CreateLottoReportInput): Promise<
   try {
     await client.query('BEGIN');
     const { rows: reportRows } = await client.query<LottoReportRow>(
-      `INSERT INTO lotto_report (shift_id, user_id)
+      `INSERT INTO lotto_report (business_date, user_id)
        VALUES ($1, $2)
-       RETURNING id, shift_id, user_id`,
-      [input.shiftId, input.userId],
+       RETURNING id, to_char(business_date, 'YYYY-MM-DD') AS business_date, user_id`,
+      [input.businessDate, input.userId],
     );
     const report = reportRows[0];
 
@@ -67,12 +64,12 @@ export const createLottoReport = async (input: CreateLottoReportInput): Promise<
       slips.push(toSlip(rows[0]));
     }
     await client.query('COMMIT');
-    return { id: report.id, shiftId: report.shift_id, userId: report.user_id, slips };
+    return { id: report.id, businessDate: report.business_date, userId: report.user_id, slips };
   } catch (error) {
     await client.query('ROLLBACK');
     const code = (error as { code?: string }).code;
-    if (code === PG_FOREIGN_KEY_VIOLATION) throw httpError(404, 'Shift or user not found');
-    if (code === PG_UNIQUE_VIOLATION) throw httpError(409, 'Already saved for this shift');
+    if (code === PG_FOREIGN_KEY_VIOLATION) throw httpError(404, 'User not found');
+    if (code === PG_UNIQUE_VIOLATION) throw httpError(409, 'Already saved for this day');
     // An impossible calendar date such as 2026-02-31 passes the regex but not Postgres.
     if (code === PG_DATETIME_FIELD_OVERFLOW) throw httpError(400, 'Invalid report date');
     throw error;

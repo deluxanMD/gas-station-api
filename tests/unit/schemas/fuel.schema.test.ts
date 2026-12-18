@@ -1,7 +1,7 @@
 import { createFuelSchema } from '@/schemas/fuel.schema';
 
 const valid = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   biodieselVolume: 100.25,
   biodieselTotal: 150,
@@ -43,13 +43,16 @@ describe('createFuelSchema', () => {
   });
 
   it('defaults omitted amounts to zero', () => {
-    const result = createFuelSchema.parse({ shiftId: 1, userId: 2 });
+    const result = createFuelSchema.parse({ businessDate: '2026-11-09', userId: 2 });
 
     expect(result.reg87Total).toBe(0);
     expect(result.totalVolume).toBe(0);
   });
 
-  it.each([{ shiftId: 0 }, { userId: 'x' }, { reg87Volume: -1 }])('rejects %j', (override) => {
-    expect(createFuelSchema.safeParse({ ...valid, ...override }).success).toBe(false);
-  });
+  it.each([{ businessDate: '2026-02-31' }, { userId: 'x' }, { reg87Volume: -1 }])(
+    'rejects %j',
+    (override) => {
+      expect(createFuelSchema.safeParse({ ...valid, ...override }).success).toBe(false);
+    },
+  );
 });
