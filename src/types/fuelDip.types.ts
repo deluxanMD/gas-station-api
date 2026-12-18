@@ -1,6 +1,7 @@
 export interface FuelDip {
   id: number;
-  shiftId: number;
+  // YYYY-MM-DD: the business day the record belongs to.
+  businessDate: string;
   userId: number;
   // ISO 8601 instant of the reading.
   dipAt: string;
@@ -14,7 +15,7 @@ export interface FuelDip {
 
 export interface FuelDipRow {
   id: number;
-  shift_id: number;
+  business_date: string;
   user_id: number;
   dip_at: Date;
   tc_volume_regular: number;

@@ -1,6 +1,7 @@
 export interface FuelDelivery {
   id: number;
-  shiftId: number;
+  // YYYY-MM-DD: the business day the record belongs to.
+  businessDate: string;
   userId: number;
   // YYYY-MM-DD
   deliveryDate: string;
@@ -13,7 +14,7 @@ export interface FuelDelivery {
 
 export interface FuelDeliveryRow {
   id: number;
-  shift_id: number;
+  business_date: string;
   user_id: number;
   delivery_date: string;
   bol_number: string;

@@ -17,14 +17,15 @@ export interface LottoSlip {
 
 export interface LottoReport {
   id: number;
-  shiftId: number;
+  // YYYY-MM-DD: the business day the record belongs to.
+  businessDate: string;
   userId: number;
   slips: LottoSlip[];
 }
 
 export interface LottoReportRow {
   id: number;
-  shift_id: number;
+  business_date: string;
   user_id: number;
 }
 

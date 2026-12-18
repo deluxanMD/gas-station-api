@@ -1,7 +1,7 @@
 import { createFuelDeliverySchema } from '@/schemas/fuelDelivery.schema';
 
 const valid = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   deliveryDate: '2026-11-08',
   bolNumber: 'BOL-1001',
@@ -39,14 +39,16 @@ describe('createFuelDeliverySchema', () => {
     ['a blank BOL number', { bolNumber: '  ' }],
     ['a malformed date', { deliveryDate: '08/11/2026' }],
     ['a negative volume', { reg: -1, total: 4999.5 }],
-    ['a non-positive shift id', { shiftId: 0 }],
+    ['no business date', { businessDate: undefined }],
+    ['a malformed business date', { businessDate: '09/11/2026' }],
+    ['an impossible business date', { businessDate: '2026-02-31' }],
   ])('rejects %s', (_name, override) => {
     expect(createFuelDeliverySchema.safeParse({ ...valid, ...override }).success).toBe(false);
   });
 
   it('defaults omitted volumes to 0', () => {
     const result = createFuelDeliverySchema.safeParse({
-      shiftId: 1,
+      businessDate: '2026-11-09',
       userId: 2,
       deliveryDate: '2026-11-08',
       bolNumber: 'B',

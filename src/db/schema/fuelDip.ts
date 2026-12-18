@@ -1,8 +1,10 @@
+import { rekeyToBusinessDate } from '@/db/schema/businessDate';
+
 // Tank dip readings in litres: TC volume and 90% ullage for each product.
 export const fuelDipTable = `
   CREATE TABLE IF NOT EXISTS fuel_dip (
     id                    INTEGER          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    shift_id              INTEGER          NOT NULL REFERENCES shift (id),
+    business_date         DATE             NOT NULL,
     user_id               INTEGER          NOT NULL REFERENCES users (id),
     dip_at                TIMESTAMPTZ      NOT NULL,
     tc_volume_regular     DOUBLE PRECISION NOT NULL DEFAULT 0,
@@ -17,8 +19,10 @@ export const fuelDipTable = `
   )
 `;
 
-// One reading per shift: a repeated submission is rejected instead of duplicating it.
-export const fuelDipShiftIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS fuel_dip_one_per_shift
-  ON fuel_dip (shift_id)
+export const fuelDipRekey = rekeyToBusinessDate('fuel_dip');
+
+// One reading per day: a repeated submission is rejected instead of duplicating it.
+export const fuelDipDayIndex = `
+  CREATE UNIQUE INDEX IF NOT EXISTS fuel_dip_one_per_day
+  ON fuel_dip (business_date)
 `;

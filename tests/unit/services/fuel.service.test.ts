@@ -1,15 +1,13 @@
 import { pool } from '@/config/database';
 import { createFuel } from '@/services/fuel.service';
-import { assertShiftOpen } from '@/services/shift.service';
 import type { CreateFuelInput } from '@/schemas/fuel.schema';
 
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
-jest.mock('@/services/shift.service');
 
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const input: CreateFuelInput = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   biodieselVolume: 1,
   biodieselTotal: 2,
@@ -26,7 +24,7 @@ const input: CreateFuelInput = {
 
 const row = {
   id: 9,
-  shift_id: 1,
+  business_date: '2026-11-09',
   user_id: 2,
   volume_biodiesel: 1,
   total_biodiesel: 2,
@@ -42,25 +40,11 @@ const row = {
 };
 
 describe('createFuel', () => {
-  beforeEach(() => {
-    jest.mocked(assertShiftOpen).mockResolvedValue(undefined);
-  });
-
-  it('saves the row for an open shift and maps it back to camelCase', async () => {
+  it('saves the row under the business date and maps it back to camelCase', async () => {
     query.mockResolvedValue({ rows: [row] });
 
     await expect(createFuel(input)).resolves.toEqual({ id: 9, ...input });
-    expect(assertShiftOpen).toHaveBeenCalledWith(1, undefined);
-    expect(query.mock.calls[0][1]).toEqual([1, 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25]);
-  });
-
-  it('does not touch the database when the shift is closed', async () => {
-    jest
-      .mocked(assertShiftOpen)
-      .mockRejectedValue(Object.assign(new Error('Shift is already closed'), { statusCode: 409 }));
-
-    await expect(createFuel(input)).rejects.toMatchObject({ statusCode: 409 });
-    expect(query).not.toHaveBeenCalled();
+    expect(query.mock.calls[0][1]).toEqual(['2026-11-09', 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25]);
   });
 
   it.each([
@@ -70,5 +54,11 @@ describe('createFuel', () => {
     query.mockRejectedValue(Object.assign(new Error('db'), { code }));
 
     await expect(createFuel(input)).rejects.toMatchObject({ statusCode });
+  });
+
+  it('words a duplicate so a device counts it as already saved', async () => {
+    query.mockRejectedValue(Object.assign(new Error('db'), { code: '23505' }));
+
+    await expect(createFuel(input)).rejects.toThrow(/already saved/i);
   });
 });

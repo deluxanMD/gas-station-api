@@ -23,6 +23,10 @@ const envSchema = z.object({
   JWT_SECRET: z.string().optional(),
   JWT_EXPIRES_IN: z.string().default('7d'),
   REFRESH_TOKEN_EXPIRES_DAYS: z.coerce.number().int().positive().default(30),
+  // How many tills the shop has; a shift is worked on one of them.
+  SHIFT_TILL_COUNT: z.coerce.number().int().min(1).max(20).default(4),
+  // Where the shop is: the business date of a shift is the calendar date there, unless the device names one.
+  SHOP_TIME_ZONE: z.string().default('America/Toronto'),
 });
 
 const parsed = envSchema.safeParse(process.env);

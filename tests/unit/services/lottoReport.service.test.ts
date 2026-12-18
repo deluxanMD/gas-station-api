@@ -2,10 +2,8 @@ import { pool } from '@/config/database';
 import { LOTTO_AMOUNT_FIELDS, LottoSlipType } from '@/constants/lottoReport.constants';
 import type { CreateLottoReportInput } from '@/schemas/lottoReport.schema';
 import { createLottoReport, findLatestDayEndSlip } from '@/services/lottoReport.service';
-import { assertShiftOpen } from '@/services/shift.service';
 
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn(), connect: jest.fn() } }));
-jest.mock('@/services/shift.service');
 
 const poolQuery = jest.mocked(pool.query) as unknown as jest.Mock;
 const connect = jest.mocked(pool.connect) as unknown as jest.Mock;
@@ -17,7 +15,7 @@ const zeroAmounts = Object.fromEntries(
 ) as CreateLottoReportInput['slips'][number]['amounts'];
 
 const input: CreateLottoReportInput = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   slips: Object.values(LottoSlipType).map((slipType) => ({
     slipType,
@@ -37,14 +35,13 @@ const slipRow = (slipType: string): Record<string, unknown> => ({
 
 describe('createLottoReport', () => {
   beforeEach(() => {
-    jest.mocked(assertShiftOpen).mockResolvedValue(undefined);
     connect.mockResolvedValue({ query: clientQuery, release });
   });
 
   it('saves the report and every slip in one transaction', async () => {
     clientQuery
       .mockResolvedValueOnce({}) // BEGIN
-      .mockResolvedValueOnce({ rows: [{ id: 7, shift_id: 1, user_id: 2 }] });
+      .mockResolvedValueOnce({ rows: [{ id: 7, business_date: '2026-11-09', user_id: 2 }] });
     for (const slipType of Object.values(LottoSlipType)) {
       clientQuery.mockResolvedValueOnce({ rows: [slipRow(slipType)] });
     }
@@ -52,14 +49,13 @@ describe('createLottoReport', () => {
 
     const report = await createLottoReport(input);
 
-    expect(assertShiftOpen).toHaveBeenCalledWith(1, undefined);
     expect(report.id).toBe(7);
     expect(report.slips.map((s) => s.slipType)).toEqual(Object.values(LottoSlipType));
     expect(report.slips[0].amounts.onlineNetSales).toBe(100_000);
     expect(Object.keys(report.slips[0].amounts)).toHaveLength(LOTTO_AMOUNT_FIELDS.length);
 
     expect(clientQuery.mock.calls[0][0]).toBe('BEGIN');
-    expect(clientQuery.mock.calls[1][1]).toEqual([1, 2]);
+    expect(clientQuery.mock.calls[1][1]).toEqual(['2026-11-09', 2]);
     const slipParams = clientQuery.mock.calls[2][1] as unknown[];
     expect(slipParams.slice(0, 4)).toEqual([7, LottoSlipType.PreviousDay, null, null]);
     expect(slipParams).toHaveLength(4 + LOTTO_AMOUNT_FIELDS.length);
@@ -68,13 +64,13 @@ describe('createLottoReport', () => {
     expect(release).toHaveBeenCalled();
   });
 
-  it('does not open a transaction when the shift is closed', async () => {
-    jest
-      .mocked(assertShiftOpen)
-      .mockRejectedValue(Object.assign(new Error('Shift is already closed'), { statusCode: 409 }));
+  it('words a duplicate so a device counts it as already saved', async () => {
+    clientQuery
+      .mockResolvedValueOnce({}) // BEGIN
+      .mockRejectedValueOnce(Object.assign(new Error('db'), { code: '23505' }))
+      .mockResolvedValueOnce({}); // ROLLBACK
 
-    await expect(createLottoReport(input)).rejects.toMatchObject({ statusCode: 409 });
-    expect(connect).not.toHaveBeenCalled();
+    await expect(createLottoReport(input)).rejects.toThrow(/already saved/i);
   });
 
   it.each([

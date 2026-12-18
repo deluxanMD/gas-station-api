@@ -1,15 +1,13 @@
 import { pool } from '@/config/database';
 import { createFuelDip } from '@/services/fuelDip.service';
-import { assertShiftOpen } from '@/services/shift.service';
 import type { CreateFuelDipInput } from '@/schemas/fuelDip.schema';
 
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
-jest.mock('@/services/shift.service');
 
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const input: CreateFuelDipInput = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   dipAt: '2026-11-09T16:45:00.000Z',
   regularTcVolume: 1,
@@ -22,7 +20,7 @@ const input: CreateFuelDipInput = {
 
 const row = {
   id: 9,
-  shift_id: 1,
+  business_date: '2026-11-09',
   user_id: 2,
   dip_at: new Date('2026-11-09T16:45:00.000Z'),
   tc_volume_regular: 1,
@@ -34,25 +32,21 @@ const row = {
 };
 
 describe('createFuelDip', () => {
-  beforeEach(() => {
-    jest.mocked(assertShiftOpen).mockResolvedValue(undefined);
-  });
-
-  it('saves the row for an open shift and maps it back to camelCase', async () => {
+  it('saves the row under the business date and maps it back to camelCase', async () => {
     query.mockResolvedValue({ rows: [row] });
 
     await expect(createFuelDip(input)).resolves.toEqual({ id: 9, ...input });
-    expect(assertShiftOpen).toHaveBeenCalledWith(1, undefined);
-    expect(query.mock.calls[0][1]).toEqual([1, 2, '2026-11-09T16:45:00.000Z', 1, 2, 3, 4, 5, 6]);
-  });
-
-  it('does not touch the database when the shift is closed', async () => {
-    jest
-      .mocked(assertShiftOpen)
-      .mockRejectedValue(Object.assign(new Error('Shift is already closed'), { statusCode: 409 }));
-
-    await expect(createFuelDip(input)).rejects.toMatchObject({ statusCode: 409 });
-    expect(query).not.toHaveBeenCalled();
+    expect(query.mock.calls[0][1]).toEqual([
+      '2026-11-09',
+      2,
+      '2026-11-09T16:45:00.000Z',
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+    ]);
   });
 
   it.each([
@@ -62,5 +56,11 @@ describe('createFuelDip', () => {
     query.mockRejectedValue(Object.assign(new Error('db'), { code }));
 
     await expect(createFuelDip(input)).rejects.toMatchObject({ statusCode });
+  });
+
+  it('words a duplicate so a device counts it as already saved', async () => {
+    query.mockRejectedValue(Object.assign(new Error('db'), { code: '23505' }));
+
+    await expect(createFuelDip(input)).rejects.toThrow(/already saved/i);
   });
 });

@@ -30,11 +30,12 @@ router.use('/auth', authRouter);
 router.use('/shifts', ...secured, shiftRouter);
 router.use('/credit-totals', ...shiftRecord, creditTotalsRouter);
 router.use('/daily-summary-reports', ...shiftRecord, dailySummaryReportRouter);
-router.use('/fuel', ...shiftRecord, fuelRouter);
-router.use('/fuel-deliveries', ...shiftRecord, fuelDeliveryRouter);
-router.use('/fuel-dips', ...shiftRecord, fuelDipRouter);
-router.use('/lotto-reconciliations', ...shiftRecord, lottoReconciliationRouter);
-router.use('/lotto-reports', ...shiftRecord, lottoReportRouter);
+// The supervisor's and manager's day records belong to a business date, not to a shift.
+router.use('/fuel', ...secured, fuelRouter);
+router.use('/fuel-deliveries', ...secured, fuelDeliveryRouter);
+router.use('/fuel-dips', ...secured, fuelDipRouter);
+router.use('/lotto-reconciliations', ...secured, lottoReconciliationRouter);
+router.use('/lotto-reports', ...secured, lottoReportRouter);
 router.use('/payouts', ...shiftRecord, payoutsRouter);
 router.use('/scratch-tickets', ...secured, scratchTicketRouter);
 router.use('/sync', ...secured, syncRouter);

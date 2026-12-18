@@ -2,15 +2,13 @@ import { pool } from '@/config/database';
 import { LossAttribution } from '@/constants/lottoReconciliation.constants';
 import type { CreateLottoReconciliationInput } from '@/schemas/lottoReconciliation.schema';
 import { createLottoReconciliation } from '@/services/lottoReconciliation.service';
-import { assertShiftOpen } from '@/services/shift.service';
 
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
-jest.mock('@/services/shift.service');
 
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const input: CreateLottoReconciliationInput = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   bullock: 80_000,
   bullPayouts: 10_000,
@@ -25,7 +23,7 @@ const input: CreateLottoReconciliationInput = {
 
 const row = {
   id: 9,
-  shift_id: 1,
+  business_date: '2026-11-09',
   user_id: 2,
   bullock: 80_000,
   bull_payouts: 10_000,
@@ -39,16 +37,12 @@ const row = {
 };
 
 describe('createLottoReconciliation', () => {
-  beforeEach(() => {
-    jest.mocked(assertShiftOpen).mockResolvedValue(undefined);
-  });
-
-  it('saves the row for an open shift and maps it back to camelCase', async () => {
+  it('saves the row under the business date and maps it back to camelCase', async () => {
     query.mockResolvedValue({ rows: [row] });
 
     await expect(createLottoReconciliation(input)).resolves.toEqual({
       id: 9,
-      shiftId: 1,
+      businessDate: '2026-11-09',
       userId: 2,
       bullock: 80_000,
       bullPayouts: 10_000,
@@ -60,9 +54,8 @@ describe('createLottoReconciliation', () => {
       total: 85_670,
       attribution: 'PREVIOUS_DAY',
     });
-    expect(assertShiftOpen).toHaveBeenCalledWith(1, undefined);
     expect(query.mock.calls[0][1]).toEqual([
-      1,
+      '2026-11-09',
       2,
       80_000,
       10_000,
@@ -85,15 +78,6 @@ describe('createLottoReconciliation', () => {
     expect(query.mock.calls[0][1]).toContain(null);
   });
 
-  it('does not touch the database when the shift is closed', async () => {
-    jest
-      .mocked(assertShiftOpen)
-      .mockRejectedValue(Object.assign(new Error('Shift is already closed'), { statusCode: 409 }));
-
-    await expect(createLottoReconciliation(input)).rejects.toMatchObject({ statusCode: 409 });
-    expect(query).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['23503', 404],
     ['23505', 409],
@@ -101,5 +85,11 @@ describe('createLottoReconciliation', () => {
     query.mockRejectedValue(Object.assign(new Error('db'), { code }));
 
     await expect(createLottoReconciliation(input)).rejects.toMatchObject({ statusCode });
+  });
+
+  it('words a duplicate so a device counts it as already saved', async () => {
+    query.mockRejectedValue(Object.assign(new Error('db'), { code: '23505' }));
+
+    await expect(createLottoReconciliation(input)).rejects.toThrow(/already saved/i);
   });
 });

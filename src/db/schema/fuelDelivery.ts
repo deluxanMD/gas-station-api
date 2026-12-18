@@ -1,8 +1,11 @@
-// Volumes are litres. A shift can record several deliveries, one row each.
+import { rekeyToBusinessDate } from '@/db/schema/businessDate';
+
+// Volumes are litres. A day can record several deliveries, one row each; `delivery_date` is when the truck came,
+// `business_date` the day the supervisor entered it under.
 export const fuelDeliveryTable = `
   CREATE TABLE IF NOT EXISTS fuel_delivery (
     id            INTEGER          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    shift_id      INTEGER          NOT NULL REFERENCES shift (id),
+    business_date DATE             NOT NULL,
     user_id       INTEGER          NOT NULL REFERENCES users (id),
     delivery_date DATE             NOT NULL,
     bol_number    VARCHAR(50)      NOT NULL,
@@ -16,8 +19,10 @@ export const fuelDeliveryTable = `
   )
 `;
 
+export const fuelDeliveryRekey = rekeyToBusinessDate('fuel_delivery');
+
 // A bill of lading is one delivery: a retry of the same one is rejected instead of duplicated.
 export const fuelDeliveryBolIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS fuel_delivery_one_bol_per_shift
-  ON fuel_delivery (shift_id, bol_number)
+  CREATE UNIQUE INDEX IF NOT EXISTS fuel_delivery_one_bol_per_day
+  ON fuel_delivery (business_date, bol_number)
 `;

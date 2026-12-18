@@ -1,16 +1,17 @@
 import { LossAttribution } from '@/constants/lottoReconciliation.constants';
+import { rekeyToBusinessDate } from '@/db/schema/businessDate';
 
 const attributions = Object.values(LossAttribution)
   .map((value) => `'${value}'`)
   .join(', ');
 
-// One reconciliation per manager shift. Amounts are whole cents; the nets and the
+// One reconciliation per business date. Amounts are whole cents; the nets and the
 // total can be negative. The nets are the figures the manager saw, taken from the
 // scratch ticket and lotto report steps, so the over/short stays explainable.
 export const lottoReconciliationTable = `
   CREATE TABLE IF NOT EXISTS lotto_reconciliation (
     id                INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    shift_id          INTEGER     NOT NULL REFERENCES shift (id),
+    business_date     DATE        NOT NULL,
     user_id           INTEGER     NOT NULL REFERENCES users (id),
     bullock           INTEGER     NOT NULL CHECK (bullock >= 0),
     bull_payouts      INTEGER     NOT NULL CHECK (bull_payouts >= 0),
@@ -28,8 +29,10 @@ export const lottoReconciliationTable = `
   )
 `;
 
+export const lottoReconciliationRekey = rekeyToBusinessDate('lotto_reconciliation');
+
 // A repeated submission is rejected instead of duplicating the reconciliation.
-export const lottoReconciliationShiftIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS lotto_reconciliation_one_per_shift
-  ON lotto_reconciliation (shift_id)
+export const lottoReconciliationDayIndex = `
+  CREATE UNIQUE INDEX IF NOT EXISTS lotto_reconciliation_one_per_day
+  ON lotto_reconciliation (business_date)
 `;

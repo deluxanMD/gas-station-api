@@ -1,4 +1,5 @@
 import { LOTTO_AMOUNT_FIELDS, LottoSlipType } from '@/constants/lottoReport.constants';
+import { rekeyToBusinessDate } from '@/db/schema/businessDate';
 
 const slipTypes = Object.values(LottoSlipType)
   .map((type) => `'${type}'`)
@@ -8,11 +9,11 @@ const amountColumns = LOTTO_AMOUNT_FIELDS.map(
   ({ column }) => `    ${column} INTEGER NOT NULL DEFAULT 0,`,
 ).join('\n');
 
-// One report per manager shift.
+// One report per business date.
 export const lottoReportTable = `
   CREATE TABLE IF NOT EXISTS lotto_report (
     id         INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    shift_id   INTEGER     NOT NULL REFERENCES shift (id),
+    business_date DATE     NOT NULL,
     user_id    INTEGER     NOT NULL REFERENCES users (id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ,
@@ -20,10 +21,12 @@ export const lottoReportTable = `
   )
 `;
 
+export const lottoReportRekey = rekeyToBusinessDate('lotto_report');
+
 // A repeated submission is rejected instead of duplicating the slips.
-export const lottoReportShiftIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS lotto_report_one_per_shift
-  ON lotto_report (shift_id)
+export const lottoReportDayIndex = `
+  CREATE UNIQUE INDEX IF NOT EXISTS lotto_report_one_per_day
+  ON lotto_report (business_date)
 `;
 
 // One row per slip column. Amounts are whole cents and may be negative (e.g. a

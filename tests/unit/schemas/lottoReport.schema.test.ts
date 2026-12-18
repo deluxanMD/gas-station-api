@@ -10,7 +10,7 @@ const slips = Object.values(LottoSlipType).map((slipType) => ({
   amounts,
 }));
 
-const valid = { shiftId: 1, userId: 2, slips };
+const valid = { businessDate: '2026-11-09', userId: 2, slips };
 
 describe('createLottoReportSchema', () => {
   it('accepts each slip type once', () => {

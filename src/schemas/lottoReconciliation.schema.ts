@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { clientTimestamp } from '@/schemas/clientTime.schema';
+import { businessDate } from '@/schemas/businessDate.schema';
 import { LossAttribution } from '@/constants/lottoReconciliation.constants';
 
 // Whole cents.
@@ -8,8 +8,7 @@ const nonNegativeCents = cents.nonnegative();
 
 export const createLottoReconciliationSchema = z
   .object({
-    shiftId: z.number().int().positive(),
-    recordedAt: clientTimestamp.optional(),
+    businessDate,
     userId: z.number().int().positive(),
     bullock: nonNegativeCents,
     bullPayouts: nonNegativeCents,

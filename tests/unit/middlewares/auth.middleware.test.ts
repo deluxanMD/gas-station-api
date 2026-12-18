@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { UserRole } from '@/constants/role.constants';
-import { requireAuth } from '@/middlewares/auth.middleware';
+import { requireAuth, requireRole } from '@/middlewares/auth.middleware';
 import { verifyAccessToken } from '@/services/token.service';
 import { httpError } from '@/utils/httpError';
 
@@ -44,5 +44,30 @@ describe('requireAuth', () => {
     const { next } = run('Bearer bad.token');
 
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
+  });
+});
+
+describe('requireRole', () => {
+  const runRole = (userRole: UserRole | null | undefined): jest.Mock => {
+    const res = { locals: userRole === undefined ? {} : { user: { userId: 'u', userRole } } };
+    const next = jest.fn();
+    requireRole(UserRole.Cashier)({} as Request, res as Response, next as NextFunction);
+    return next;
+  };
+
+  it('lets the allowed role through', () => {
+    expect(runRole(UserRole.Cashier)).toHaveBeenCalledWith();
+  });
+
+  it.each([
+    UserRole.Supervisor,
+    UserRole.Manager,
+    UserRole.Owner,
+    UserRole.Dispatch,
+    UserRole.Accounting,
+    null,
+    undefined,
+  ])('responds 403 for %p', (role) => {
+    expect(runRole(role)).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
   });
 });

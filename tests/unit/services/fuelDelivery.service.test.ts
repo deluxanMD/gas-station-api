@@ -1,15 +1,13 @@
 import { pool } from '@/config/database';
 import { createFuelDelivery } from '@/services/fuelDelivery.service';
-import { assertShiftOpen } from '@/services/shift.service';
 import type { CreateFuelDeliveryInput } from '@/schemas/fuelDelivery.schema';
 
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
-jest.mock('@/services/shift.service');
 
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const input: CreateFuelDeliveryInput = {
-  shiftId: 1,
+  businessDate: '2026-11-09',
   userId: 2,
   deliveryDate: '2026-11-08',
   bolNumber: 'BOL-1001',
@@ -21,7 +19,7 @@ const input: CreateFuelDeliveryInput = {
 
 const row = {
   id: 9,
-  shift_id: 1,
+  business_date: '2026-11-09',
   user_id: 2,
   delivery_date: '2026-11-08',
   bol_number: 'BOL-1001',
@@ -32,16 +30,12 @@ const row = {
 };
 
 describe('createFuelDelivery', () => {
-  beforeEach(() => {
-    jest.mocked(assertShiftOpen).mockResolvedValue(undefined);
-  });
-
-  it('saves the row for an open shift and maps it back to camelCase', async () => {
+  it('saves the row under the business date and maps it back to camelCase', async () => {
     query.mockResolvedValue({ rows: [row] });
 
     await expect(createFuelDelivery(input)).resolves.toEqual({
       id: 9,
-      shiftId: 1,
+      businessDate: '2026-11-09',
       userId: 2,
       deliveryDate: '2026-11-08',
       bolNumber: 'BOL-1001',
@@ -50,9 +44,8 @@ describe('createFuelDelivery', () => {
       diesel: 3000,
       total: 10000.5,
     });
-    expect(assertShiftOpen).toHaveBeenCalledWith(1, undefined);
     expect(query.mock.calls[0][1]).toEqual([
-      1,
+      '2026-11-09',
       2,
       '2026-11-08',
       'BOL-1001',
@@ -63,15 +56,6 @@ describe('createFuelDelivery', () => {
     ]);
   });
 
-  it('does not touch the database when the shift is closed', async () => {
-    jest
-      .mocked(assertShiftOpen)
-      .mockRejectedValue(Object.assign(new Error('Shift is already closed'), { statusCode: 409 }));
-
-    await expect(createFuelDelivery(input)).rejects.toMatchObject({ statusCode: 409 });
-    expect(query).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['23503', 404],
     ['23505', 409],
@@ -80,5 +64,11 @@ describe('createFuelDelivery', () => {
     query.mockRejectedValue(Object.assign(new Error('db'), { code }));
 
     await expect(createFuelDelivery(input)).rejects.toMatchObject({ statusCode });
+  });
+
+  it('words a duplicate so a device counts it as already saved', async () => {
+    query.mockRejectedValue(Object.assign(new Error('db'), { code: '23505' }));
+
+    await expect(createFuelDelivery(input)).rejects.toThrow(/already saved/i);
   });
 });
