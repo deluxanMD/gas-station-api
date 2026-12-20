@@ -34,6 +34,7 @@ export interface ShiftRecordFlags {
   creditTotals: boolean;
   dailySummary: boolean;
   payouts: boolean;
+  fuel: boolean;
 }
 
 export interface ShiftChange extends ShiftWithUser {
@@ -46,6 +47,7 @@ export interface ShiftChangeRow extends ShiftWithUserRow {
   has_credit_totals: boolean;
   has_daily_summary: boolean;
   has_payouts: boolean;
+  has_fuel: boolean;
 }
 
 /** Shifts that changed after a point in time, and where to continue from. */
@@ -104,14 +106,19 @@ export interface ConsolidatedPayoutsAndCash {
   cashOnHandCents: number;
 }
 
+export interface ConsolidatedFuel {
+  totalSalesCents: number;
+}
+
 /** The cashier-entered figures of several shifts, summed. */
 export interface ConsolidatedShifts {
   shiftIds: number[];
-  // Shifts missing at least one of their credit totals, daily summary or payouts records; they count as zero.
+  // Shifts missing at least one of their credit totals, daily summary, payouts or fuel records; they count as zero.
   incompleteShiftIds: number[];
   creditTotals: ConsolidatedCreditTotals;
   dailySummary: ConsolidatedDailySummary;
   payoutsAndCash: ConsolidatedPayoutsAndCash;
+  fuel: ConsolidatedFuel;
 }
 
 // `bigint` sums come back from pg as strings.
@@ -134,4 +141,5 @@ export interface ConsolidatedRow {
   redemptions: string;
   safedrops: string;
   cash_on_hand: string;
+  fuel_total_sales: string;
 }

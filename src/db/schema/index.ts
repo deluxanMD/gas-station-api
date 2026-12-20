@@ -1,4 +1,9 @@
-import { fuelDayIndex, fuelRekey, fuelTable } from '@/db/schema/fuel';
+import {
+  fuelRekeyToShift,
+  fuelShiftIndex,
+  fuelTable,
+  fuelTotalSalesColumn,
+} from '@/db/schema/fuel';
 import {
   fuelDeliveryBolIndex,
   fuelDeliveryRekey,
@@ -62,8 +67,9 @@ export const schema: readonly string[] = [
   payoutsTable,
   payoutsShiftIndex,
   fuelTable,
-  fuelRekey,
-  fuelDayIndex,
+  fuelRekeyToShift,
+  fuelTotalSalesColumn,
+  fuelShiftIndex,
   fuelDeliveryTable,
   fuelDeliveryRekey,
   fuelDeliveryBolIndex,

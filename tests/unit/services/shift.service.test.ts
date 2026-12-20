@@ -390,6 +390,7 @@ const totalsRow = {
   redemptions: '0',
   safedrops: '20000',
   cash_on_hand: '57730',
+  fuel_total_sales: '125000',
 };
 
 describe('consolidateShifts', () => {
@@ -427,6 +428,9 @@ describe('consolidateShifts', () => {
         redemptionsCents: 0,
         safedropsCents: 20000,
         cashOnHandCents: 57730,
+      },
+      fuel: {
+        totalSalesCents: 125000,
       },
     });
   });
