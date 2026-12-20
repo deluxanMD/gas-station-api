@@ -21,7 +21,8 @@ body:
       "supr91Total": 30,
       "plus93Volume": 0,
       "plus93Total": 0,
-      "totalVolume": 330.75
+      "totalVolume": 330.75,
+      "totalSales": 495
     }
 scripts:
   - type: afterResponse

@@ -211,8 +211,11 @@ const CONSOLIDATE_SQL = `
            ${sumCents(cents('safedrops'), 'safedrops')},
            ${sumCents(cents('cash_on_hand'), 'cash_on_hand')}
     FROM payouts WHERE shift_id = ANY($1::int[])
+  ), fl AS (
+    SELECT ${sumCents(cents('total_sales'), 'fuel_total_sales')}
+    FROM fuel WHERE shift_id = ANY($1::int[])
   )
-  SELECT * FROM ct, ds, po
+  SELECT * FROM ct, ds, po, fl
 `;
 
 const INCOMPLETE_SQL = `
@@ -222,6 +225,7 @@ const INCOMPLETE_SQL = `
       EXISTS (SELECT 1 FROM credit_totals WHERE shift_id = s.id)
       AND EXISTS (SELECT 1 FROM daily_summary_report WHERE shift_id = s.id)
       AND EXISTS (SELECT 1 FROM payouts WHERE shift_id = s.id)
+      AND EXISTS (SELECT 1 FROM fuel WHERE shift_id = s.id)
     )
   ORDER BY s.id
 `;
@@ -268,6 +272,9 @@ export const consolidateShifts = async (shiftIds: number[]): Promise<Consolidate
       safedropsCents: n(row.safedrops),
       cashOnHandCents: n(row.cash_on_hand),
     },
+    fuel: {
+      totalSalesCents: n(row.fuel_total_sales),
+    },
   };
 };
 
@@ -282,11 +289,12 @@ export const assertShiftOpen = async (id: number, recordedAt?: string): Promise<
   throw httpError(409, 'Shift is already closed');
 };
 
-// What a cashier's shift owns. The supervisor's and manager's day records belong to a business date, not a shift.
+// What a cashier's shift owns. The supervisor's and manager's other day records belong to a business date, not a shift.
 const CHILD_TABLES = [
   ['credit_totals', 'credit_totals'],
   ['daily_summary', 'daily_summary_report'],
   ['payouts', 'payouts'],
+  ['fuel', 'fuel'],
 ] as const;
 
 // A shift changes when it starts, ends, or when any of its records is saved (including from another device).
@@ -315,6 +323,7 @@ const toShiftChange = (row: ShiftChangeRow): ShiftChange => ({
     creditTotals: row.has_credit_totals,
     dailySummary: row.has_daily_summary,
     payouts: row.has_payouts,
+    fuel: row.has_fuel,
   },
 });
 

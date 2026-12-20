@@ -1,7 +1,6 @@
 export interface Fuel {
   id: number;
-  // YYYY-MM-DD: the business day the record belongs to.
-  businessDate: string;
+  shiftId: number;
   userId: number;
   biodieselVolume: number;
   biodieselTotal: number;
@@ -14,11 +13,12 @@ export interface Fuel {
   plus93Volume: number;
   plus93Total: number;
   totalVolume: number;
+  totalSales: number;
 }
 
 export interface FuelRow {
   id: number;
-  business_date: string;
+  shift_id: number;
   user_id: number;
   volume_biodiesel: number;
   total_biodiesel: number;
@@ -31,4 +31,5 @@ export interface FuelRow {
   volume_plus_93: number;
   total_plus_93: number;
   total_volume: number;
+  total_sales: number;
 }
