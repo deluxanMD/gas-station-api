@@ -1,0 +1,16 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/shift-assignments'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "date": "2026-12-20",
+      "slotNumber": 1,
+      "tillNumber": 1,
+      "userId": {{db_user_id}}
+    }

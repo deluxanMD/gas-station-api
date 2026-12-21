@@ -44,7 +44,15 @@ import {
   shiftTillColumns,
   shiftTillSlotIndex,
 } from '@/db/schema/shifts';
+import {
+  shiftAssignmentDropWithoutTill,
+  shiftAssignmentTable,
+  shiftAssignmentTillColumn,
+  shiftAssignmentTillRequired,
+  shiftAssignmentTillSlotIndex,
+} from '@/db/schema/shiftAssignments';
 import { refreshTokenExpiresIndex, refreshTokenTable } from '@/db/schema/refreshToken';
+import { tillTable } from '@/db/schema/till';
 import { usersTable } from '@/db/schema/users';
 
 // Order matters: list parent tables before tables that reference them, seeds after their table.
@@ -60,6 +68,12 @@ export const schema: readonly string[] = [
   shiftClientIdIndex,
   shiftTillColumns,
   shiftTillSlotIndex,
+  shiftAssignmentTable,
+  shiftAssignmentTillColumn,
+  shiftAssignmentDropWithoutTill,
+  shiftAssignmentTillRequired,
+  shiftAssignmentTillSlotIndex,
+  tillTable,
   creditTotalsTable,
   creditTotalsShiftIndex,
   dailySummaryReportTable,

@@ -30,5 +30,6 @@ export type { LottoReport } from './lottoReport.types';
 export type { Payouts } from './payouts.types';
 export type { ScratchTicketReport } from './scratchTicket.types';
 export type { Shift } from './shift.types';
+export type { ShiftAssignment } from './shiftAssignment.types';
 export type { HealthStatus } from './health.types';
 export type { LogLevel } from './logger.types';
