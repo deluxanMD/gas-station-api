@@ -72,3 +72,38 @@ export const assignTillSlot = async ({
     client.release();
   }
 };
+
+/**
+ * Puts the cashier on a till and slot of a day when nobody else holds it, so a cashier with no roster can start their
+ * own shift. Safe to repeat: already holding that till and slot is a success. Taken by someone else (409), or the
+ * cashier already on another till in that slot (409), is refused.
+ */
+export const claimTillSlot = async ({
+  date,
+  slotNumber,
+  tillNumber,
+  userId,
+  updatedBy,
+}: Omit<AssignTillSlotInput, 'userId'> & { userId: number }): Promise<void> => {
+  try {
+    const { rowCount } = await pool.query(
+      `INSERT INTO shift_assignment (business_date, slot_number, till_number, user_id, updated_by)
+       SELECT $1, $2, $3, id, $5 FROM users WHERE id = $4 AND user_role = $6
+       ON CONFLICT (business_date, slot_number, till_number) DO NOTHING`,
+      [date, slotNumber, tillNumber, userId, updatedBy, UserRole.Cashier],
+    );
+    if (rowCount === 1) return;
+    const { rows } = await pool.query<{ user_id: number }>(
+      `SELECT user_id FROM shift_assignment
+       WHERE business_date = $1 AND slot_number = $2 AND till_number = $3`,
+      [date, slotNumber, tillNumber],
+    );
+    if (rows.length === 0) throw httpError(400, 'Only cashiers can be assigned to a till');
+    if (rows[0].user_id !== userId) throw httpError(409, 'That till is already taken in this slot');
+  } catch (error) {
+    if ((error as { code?: string }).code === PG_UNIQUE_VIOLATION) {
+      throw httpError(409, 'You are already on another till in this slot');
+    }
+    throw error;
+  }
+};
