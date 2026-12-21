@@ -6,6 +6,11 @@ import {
 import { pool } from '@/config/database';
 import type { CreateFuelDeliveryInput } from '@/schemas/fuelDelivery.schema';
 import type { FuelDelivery, FuelDeliveryRow } from '@/types/fuelDelivery.types';
+import type {
+  DeliveredByDate,
+  DeliveredByDateRow,
+  FuelVarianceFilter,
+} from '@/types/fuelVariance.types';
 import { httpError } from '@/utils/httpError';
 
 // to_char keeps the DATE a plain string instead of a JS Date shifted by the server time zone.
@@ -53,4 +58,24 @@ export const createFuelDelivery = async (input: CreateFuelDeliveryInput): Promis
     if (code === PG_DATETIME_FIELD_OVERFLOW) throw httpError(400, 'Invalid delivery date');
     throw error;
   }
+};
+
+/** Litres delivered to each tank on each business day between two dates (inclusive), summed over its deliveries. */
+export const getDeliveredByDate = async ({
+  from,
+  to,
+}: FuelVarianceFilter): Promise<DeliveredByDate[]> => {
+  const { rows } = await pool.query<DeliveredByDateRow>(
+    `SELECT to_char(business_date, 'YYYY-MM-DD') AS business_date,
+            SUM(reg) AS reg, SUM(prem) AS prem, SUM(diesel) AS diesel
+     FROM fuel_delivery
+     WHERE business_date BETWEEN $1::date AND $2::date
+     GROUP BY business_date
+     ORDER BY business_date`,
+    [from, to],
+  );
+  return rows.map((row) => ({
+    businessDate: row.business_date,
+    delivered: { regular: row.reg, premium: row.prem, diesel: row.diesel },
+  }));
 };

@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/fuel-variance?from=2026-12-19&to=2026-12-21'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('one entry per day, with what was dispensed, delivered and dipped', () => {
+        pm.response.to.have.status(200);
+        const days = pm.response.json().data;
+        pm.expect(days).to.have.length(3);
+        pm.expect(days[0]).to.have.all.keys('businessDate', 'dispensed', 'delivered', 'dip');
+      });

@@ -2,6 +2,13 @@ import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from '@/constants/datab
 import { pool } from '@/config/database';
 import type { CreateFuelInput } from '@/schemas/fuel.schema';
 import type { Fuel, FuelRow } from '@/types/fuel.types';
+import type {
+  DispensedByDate,
+  DispensedByDateRow,
+  FuelVarianceFilter,
+  MissingFuelByDate,
+  MissingFuelRow,
+} from '@/types/fuelVariance.types';
 import { assertShiftOpen } from '@/services/shift.service';
 import { httpError } from '@/utils/httpError';
 
@@ -59,4 +66,59 @@ export const createFuel = async (input: CreateFuelInput): Promise<Fuel> => {
     if (code === PG_UNIQUE_VIOLATION) throw httpError(409, 'Already saved for this shift');
     throw error;
   }
+};
+
+/** Litres sold per grade on each business day between two dates (inclusive), summed over every shift of the day. */
+export const getDispensedByDate = async ({
+  from,
+  to,
+}: FuelVarianceFilter): Promise<DispensedByDate[]> => {
+  const { rows } = await pool.query<DispensedByDateRow>(
+    `SELECT to_char(s.business_date, 'YYYY-MM-DD') AS business_date,
+            SUM(f.volume_reg_87) AS reg_87, SUM(f.volume_extra_89) AS extra_89,
+            SUM(f.volume_supr_91) AS supr_91, SUM(f.volume_plus_93) AS plus_93,
+            SUM(f.volume_biodiesel) AS diesel
+     FROM fuel f
+     JOIN shift s ON s.id = f.shift_id
+     WHERE s.business_date BETWEEN $1::date AND $2::date
+     GROUP BY s.business_date
+     ORDER BY s.business_date`,
+    [from, to],
+  );
+  return rows.map((row) => ({
+    businessDate: row.business_date,
+    dispensed: {
+      reg87: row.reg_87,
+      extra89: row.extra_89,
+      supr91: row.supr_91,
+      plus93: row.plus_93,
+      diesel: row.diesel,
+    },
+  }));
+};
+
+/** The shifts of each business day between two dates (inclusive) that have no fuel record, open ones included. */
+export const getShiftsMissingFuel = async ({
+  from,
+  to,
+}: FuelVarianceFilter): Promise<MissingFuelByDate[]> => {
+  const { rows } = await pool.query<MissingFuelRow>(
+    `SELECT to_char(s.business_date, 'YYYY-MM-DD') AS business_date, s.slot_number, s.till_number,
+            u.user_id AS cashier, s.end_time IS NULL AS open
+     FROM shift s
+     JOIN users u ON u.id = s.user_id
+     LEFT JOIN fuel f ON f.shift_id = s.id
+     WHERE f.id IS NULL
+       AND s.business_date BETWEEN $1::date AND $2::date
+       AND s.slot_number IS NOT NULL AND s.till_number IS NOT NULL
+     ORDER BY s.business_date, s.slot_number, s.till_number`,
+    [from, to],
+  );
+  return rows.map((row) => ({
+    businessDate: row.business_date,
+    slotNumber: row.slot_number,
+    tillNumber: row.till_number,
+    cashier: row.cashier,
+    open: row.open,
+  }));
 };
