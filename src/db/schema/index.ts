@@ -52,6 +52,7 @@ import {
   shiftAssignmentTillSlotIndex,
 } from '@/db/schema/shiftAssignments';
 import { refreshTokenExpiresIndex, refreshTokenTable } from '@/db/schema/refreshToken';
+import { shiftApprovalTable } from '@/db/schema/shiftApproval';
 import { tillTable } from '@/db/schema/till';
 import { usersTable } from '@/db/schema/users';
 
@@ -73,6 +74,7 @@ export const schema: readonly string[] = [
   shiftAssignmentDropWithoutTill,
   shiftAssignmentTillRequired,
   shiftAssignmentTillSlotIndex,
+  shiftApprovalTable,
   tillTable,
   creditTotalsTable,
   creditTotalsShiftIndex,
