@@ -1,0 +1,13 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/tills'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "deviceId": "3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90"
+    }

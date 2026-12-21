@@ -15,7 +15,9 @@ import lottoReportRouter from './lottoReport.routes';
 import payoutsRouter from './payouts.routes';
 import scratchTicketRouter from './scratchTicket.routes';
 import shiftRouter from './shift.routes';
+import shiftAssignmentRouter from './shiftAssignment.routes';
 import syncRouter from './sync.routes';
+import tillRouter from './till.routes';
 
 const router = Router();
 
@@ -28,6 +30,7 @@ const shiftRecord = [...secured, resolveShiftClientId];
 router.use('/health', healthRouter);
 router.use('/auth', authRouter);
 router.use('/shifts', ...secured, shiftRouter);
+router.use('/shift-assignments', requireAuth, shiftAssignmentRouter);
 router.use('/credit-totals', ...shiftRecord, creditTotalsRouter);
 router.use('/daily-summary-reports', ...shiftRecord, dailySummaryReportRouter);
 router.use('/fuel', ...shiftRecord, fuelRouter);
@@ -39,5 +42,6 @@ router.use('/lotto-reports', ...secured, lottoReportRouter);
 router.use('/payouts', ...shiftRecord, payoutsRouter);
 router.use('/scratch-tickets', ...secured, scratchTicketRouter);
 router.use('/sync', ...secured, syncRouter);
+router.use('/tills', requireAuth, tillRouter);
 
 export default router;

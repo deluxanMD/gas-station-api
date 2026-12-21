@@ -11,7 +11,13 @@ import { logger } from '@/utils/logger';
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGIN }));
+// A comma-separated list names several allowed origins (the portal's dev server takes the next port when one is
+// already running); `*` allows all.
+const corsOrigin = env.CORS_ORIGIN.includes(',')
+  ? env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
+  : env.CORS_ORIGIN;
+
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

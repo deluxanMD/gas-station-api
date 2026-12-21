@@ -1,6 +1,8 @@
 import argon2 from 'argon2';
 import { PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
 import { pool } from '@/config/database';
+import { UserRole } from '@/constants/role.constants';
+import type { Cashier } from '@/types/shiftAssignment.types';
 import type { LoginUser, RegisterInput, UserRow } from '@/types/auth.types';
 import { httpError } from '@/utils/httpError';
 
@@ -42,4 +44,13 @@ export const findDbUserId = async (userId: string): Promise<number | null> => {
     userId,
   ]);
   return rows[0]?.id ?? null;
+};
+
+/** Everyone with the cashier role, for the shift roster. */
+export const listCashiers = async (): Promise<Cashier[]> => {
+  const { rows } = await pool.query<{ id: number; user_id: string }>(
+    'SELECT id, user_id FROM users WHERE user_role = $1 ORDER BY user_id',
+    [UserRole.Cashier],
+  );
+  return rows.map((row) => ({ id: row.id, userName: row.user_id }));
 };

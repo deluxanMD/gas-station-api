@@ -1,0 +1,4 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/shift-assignments?from=2026-12-20'
+order: 1000
