@@ -15,6 +15,7 @@ import lottoReportRouter from './lottoReport.routes';
 import payoutsRouter from './payouts.routes';
 import scratchTicketRouter from './scratchTicket.routes';
 import shiftRouter from './shift.routes';
+import shiftApprovalRouter from './shiftApproval.routes';
 import shiftAssignmentRouter from './shiftAssignment.routes';
 import syncRouter from './sync.routes';
 import tillRouter from './till.routes';
@@ -31,6 +32,8 @@ router.use('/health', healthRouter);
 router.use('/auth', authRouter);
 router.use('/shifts', ...secured, shiftRouter);
 router.use('/shift-assignments', requireAuth, shiftAssignmentRouter);
+// Approving a shift names a business date and slot, so it is a day record like the supervisor's and manager's.
+router.use('/shift-approvals', ...secured, shiftApprovalRouter);
 router.use('/credit-totals', ...shiftRecord, creditTotalsRouter);
 router.use('/daily-summary-reports', ...shiftRecord, dailySummaryReportRouter);
 router.use('/fuel', ...shiftRecord, fuelRouter);
