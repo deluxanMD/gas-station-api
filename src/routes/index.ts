@@ -9,6 +9,7 @@ import dailySummaryReportRouter from './dailySummaryReport.routes';
 import fuelDipRouter from './fuelDip.routes';
 import fuelRouter from './fuel.routes';
 import fuelDeliveryRouter from './fuelDelivery.routes';
+import fuelVarianceRouter from './fuelVariance.routes';
 import healthRouter from './health.routes';
 import lottoReconciliationRouter from './lottoReconciliation.routes';
 import lottoReportRouter from './lottoReport.routes';
@@ -40,6 +41,8 @@ router.use('/fuel', ...shiftRecord, fuelRouter);
 // The supervisor's and manager's day records belong to a business date, not to a shift.
 router.use('/fuel-deliveries', ...secured, fuelDeliveryRouter);
 router.use('/fuel-dips', ...secured, fuelDipRouter);
+// Read-only: what was dispensed, delivered and dipped per business day, for the dip variance report.
+router.use('/fuel-variance', requireAuth, fuelVarianceRouter);
 router.use('/lotto-reconciliations', ...secured, lottoReconciliationRouter);
 router.use('/lotto-reports', ...secured, lottoReportRouter);
 router.use('/payouts', ...shiftRecord, payoutsRouter);

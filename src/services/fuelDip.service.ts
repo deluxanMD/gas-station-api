@@ -2,6 +2,7 @@ import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from '@/constants/datab
 import { pool } from '@/config/database';
 import type { CreateFuelDipInput } from '@/schemas/fuelDip.schema';
 import type { FuelDip, FuelDipRow } from '@/types/fuelDip.types';
+import type { DipByDate, FuelDipVolumesRow, FuelVarianceFilter } from '@/types/fuelVariance.types';
 import { httpError } from '@/utils/httpError';
 
 const FUEL_DIP_COLUMNS = `id, to_char(business_date, 'YYYY-MM-DD') AS business_date, user_id, dip_at,
@@ -47,4 +48,24 @@ export const createFuelDip = async (input: CreateFuelDipInput): Promise<FuelDip>
     if (code === PG_UNIQUE_VIOLATION) throw httpError(409, 'Already saved for this day');
     throw error;
   }
+};
+
+/** The tank volumes (TC) dipped on each business day between two dates (inclusive); days without a dip are absent. */
+export const getDipsByDate = async ({ from, to }: FuelVarianceFilter): Promise<DipByDate[]> => {
+  const { rows } = await pool.query<FuelDipVolumesRow>(
+    `SELECT to_char(business_date, 'YYYY-MM-DD') AS business_date,
+            tc_volume_regular, tc_volume_premium, tc_volume_diesel
+     FROM fuel_dip
+     WHERE business_date BETWEEN $1::date AND $2::date
+     ORDER BY business_date`,
+    [from, to],
+  );
+  return rows.map((row) => ({
+    businessDate: row.business_date,
+    dip: {
+      regular: row.tc_volume_regular,
+      premium: row.tc_volume_premium,
+      diesel: row.tc_volume_diesel,
+    },
+  }));
 };
