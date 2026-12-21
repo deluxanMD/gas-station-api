@@ -1,8 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 import { UserRole } from '@/constants/role.constants';
-import { assignTillSlotSchema, listAssignmentsQuerySchema } from '@/schemas/shiftAssignment.schema';
+import {
+  assignTillSlotSchema,
+  claimTillSlotSchema,
+  listAssignmentsQuerySchema,
+} from '@/schemas/shiftAssignment.schema';
 import { findDbUserId, listCashiers } from '@/services/auth.service';
-import { assignTillSlot, getAssignments } from '@/services/shiftAssignment.service';
+import { assignTillSlot, claimTillSlot, getAssignments } from '@/services/shiftAssignment.service';
 import type { AuthenticatedUser } from '@/types/auth.types';
 import { httpError } from '@/utils/httpError';
 import { validationError } from '@/utils/validationError';
@@ -46,6 +50,21 @@ export const assign = async (req: Request, res: Response, next: NextFunction): P
 
     const { userId } = res.locals.user as AuthenticatedUser;
     await assignTillSlot({ ...parsed.data, updatedBy: userId });
+    send(res, null);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const claim = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const parsed = claimTillSlotSchema.safeParse(req.body);
+    if (!parsed.success) throw validationError(parsed.error);
+
+    const user = res.locals.user as AuthenticatedUser;
+    const userId = await ownIdFilter(user);
+    if (userId === undefined) throw httpError(403, 'Only cashiers can take a till');
+    await claimTillSlot({ ...parsed.data, userId, updatedBy: user.userId });
     send(res, null);
   } catch (error) {
     next(error);

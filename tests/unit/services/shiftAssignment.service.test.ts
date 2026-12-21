@@ -1,5 +1,5 @@
 import { pool } from '@/config/database';
-import { assignTillSlot, getAssignments } from '@/services/shiftAssignment.service';
+import { assignTillSlot, claimTillSlot, getAssignments } from '@/services/shiftAssignment.service';
 
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn(), connect: jest.fn() } }));
 
@@ -84,5 +84,36 @@ describe('assignTillSlot', () => {
     await expect(assignTillSlot({ ...CELL, userId: 7 })).rejects.toMatchObject({ statusCode: 409 });
     expect(statements(client)).toContain('ROLLBACK');
     expect(client.release).toHaveBeenCalled();
+  });
+});
+
+describe('claimTillSlot', () => {
+  const CLAIM = {
+    date: '2026-12-20',
+    slotNumber: 2,
+    tillNumber: 3,
+    userId: 7,
+    updatedBy: 'cashier1',
+  };
+
+  it('takes a free till and slot', async () => {
+    query.mockResolvedValueOnce({ rowCount: 1 });
+    await expect(claimTillSlot(CLAIM)).resolves.toBeUndefined();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('succeeds when the cashier already holds it', async () => {
+    query.mockResolvedValueOnce({ rowCount: 0 }).mockResolvedValueOnce({ rows: [{ user_id: 7 }] });
+    await expect(claimTillSlot(CLAIM)).resolves.toBeUndefined();
+  });
+
+  it('refuses a till someone else holds', async () => {
+    query.mockResolvedValueOnce({ rowCount: 0 }).mockResolvedValueOnce({ rows: [{ user_id: 9 }] });
+    await expect(claimTillSlot(CLAIM)).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  it('refuses when the cashier is on another till in the slot', async () => {
+    query.mockRejectedValueOnce({ code: '23505' });
+    await expect(claimTillSlot(CLAIM)).rejects.toMatchObject({ statusCode: 409 });
   });
 });
