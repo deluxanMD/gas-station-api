@@ -12,8 +12,6 @@
     "start": "node dist/server.js",
     "start:prod": "NODE_ENV=production node dist/server.js",
     "dev": "tsx watch src/server.ts",
-    "seed:variance": "tsx src/db/seed/fuelVariance.seed.ts",
-    "seed:lotto": "tsx src/db/seed/lottoReport.seed.ts",
     "type-check": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
