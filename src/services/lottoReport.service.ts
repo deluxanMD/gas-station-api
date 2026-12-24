@@ -17,9 +17,13 @@ import { httpError } from '@/utils/httpError';
 
 // to_char keeps DATE and TIME plain strings instead of values shifted by the server time zone.
 // The column list comes from constants, never from user input.
-const SLIP_COLUMNS = `slip_type, to_char(report_date, 'YYYY-MM-DD') AS report_date,
+const slipColumns = (
+  date: string,
+): string => `slip_type, to_char(${date}, 'YYYY-MM-DD') AS report_date,
   to_char(report_time, 'HH24:MI') AS report_time,
   ${LOTTO_AMOUNT_FIELDS.map(({ column }) => column).join(', ')}`;
+
+const SLIP_COLUMNS = slipColumns('report_date');
 
 const toSlip = (row: LottoSlipRow): LottoSlip => ({
   slipType: row.slip_type,
@@ -78,11 +82,15 @@ export const createLottoReport = async (input: CreateLottoReportInput): Promise<
   }
 };
 
-/** The day-end slip of the most recently saved report: the next report's previous-day figures. Null when there is none. */
+/**
+ * The day-end slip of the most recently saved report: the next report's previous-day figures. Null when there is none.
+ * A slip saved with no date takes its report's business date, so the next period still has a start.
+ */
 export const findLatestDayEndSlip = async (): Promise<LottoSlip | null> => {
   const { rows } = await pool.query<LottoSlipRow>(
-    `SELECT ${SLIP_COLUMNS}
+    `SELECT ${slipColumns('COALESCE(report_date, business_date)')}
      FROM lotto_report_slip
+     JOIN lotto_report ON lotto_report.id = lotto_report_slip.report_id
      WHERE slip_type = $1
      ORDER BY report_id DESC
      LIMIT 1`,

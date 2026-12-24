@@ -69,4 +69,20 @@ describe('createLottoReportSchema', () => {
     const bad = [{ ...slips[0], [field]: value }, ...slips.slice(1)];
     expect(createLottoReportSchema.safeParse({ ...valid, slips: bad }).success).toBe(false);
   });
+
+  it('accepts one full day slip for each day, or none', () => {
+    const others = slips.filter((s) => s.slipType !== LottoSlipType.FullDay);
+    const day = (reportDate: string | null) => ({
+      slipType: LottoSlipType.FullDay,
+      reportDate,
+      amounts,
+    });
+    const parse = (days: unknown[]) =>
+      createLottoReportSchema.safeParse({ ...valid, slips: [...others, ...days] }).success;
+
+    expect(parse([])).toBe(true);
+    expect(parse([day('2026-11-06'), day('2026-11-07')])).toBe(true);
+    expect(parse([day('2026-11-07'), day('2026-11-07')])).toBe(false);
+    expect(parse([day('2026-11-07'), day(null)])).toBe(false);
+  });
 });

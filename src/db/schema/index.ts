@@ -24,8 +24,10 @@ import {
 import {
   lottoReportDayIndex,
   lottoReportRekey,
+  lottoReportSlipDayIndex,
   lottoReportSlipIndex,
   lottoReportSlipTable,
+  lottoReportSlipTypeIndexDrop,
   lottoReportTable,
 } from '@/db/schema/lottoReport';
 import {
@@ -102,7 +104,9 @@ export const schema: readonly string[] = [
   lottoReportRekey,
   lottoReportDayIndex,
   lottoReportSlipTable,
+  lottoReportSlipTypeIndexDrop,
   lottoReportSlipIndex,
+  lottoReportSlipDayIndex,
   lottoReconciliationTable,
   lottoReconciliationRekey,
   lottoReconciliationDayIndex,

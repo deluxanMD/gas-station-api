@@ -105,4 +105,12 @@ describe('findLatestDayEndSlip', () => {
     expect(slip?.amounts.onlineNetSales).toBe(100_000);
     expect(poolQuery.mock.calls[0][1]).toEqual([LottoSlipType.DayEnd]);
   });
+
+  it('dates a slip saved without one by its business day', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [] });
+
+    await findLatestDayEndSlip();
+
+    expect(poolQuery.mock.calls[0][0]).toContain('COALESCE(report_date, business_date)');
+  });
 });
