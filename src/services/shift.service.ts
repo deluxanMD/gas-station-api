@@ -1,9 +1,9 @@
 import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
 import { pool } from '@/config/database';
 import { env } from '@/config/env';
-import { SHIFT_TILL_SLOT_INDEX } from '@/constants/shift.constants';
 import { SYNC_CHANGES_MAX_SHIFTS, SYNC_CURSOR_OVERLAP_SECONDS } from '@/constants/sync.constants';
 import type {
+  AssignShiftTillInput,
   ConsolidatedRow,
   CreateShiftInput,
   ConsolidatedShifts,
@@ -26,12 +26,13 @@ const toShift = (row: ShiftRow): Shift => ({
   endTime: row.end_time ? row.end_time.toISOString() : null,
   tillNumber: row.till_number,
   slotNumber: row.slot_number,
+  assignedTill: row.assigned_till,
   businessDate: row.business_date,
 });
 
 // The date is cast to text so pg does not turn it into a Date shifted by the server's time zone.
 const SHIFT_COLUMNS =
-  'id, client_id, user_id, start_time, end_time, till_number, slot_number, business_date::text AS business_date';
+  'id, client_id, user_id, start_time, end_time, till_number, slot_number, assigned_till, business_date::text AS business_date';
 
 const findOpenShift = async (userId: number): Promise<Shift | null> => {
   const { rows } = await pool.query<ShiftRow>(
@@ -57,16 +58,14 @@ export const getShiftIdByClientId = async (clientId: string): Promise<number> =>
 };
 
 /**
- * Creates a shift for the user on a till and slot unless they already have an open one (end_time IS NULL), which is
- * returned instead. A repeated `clientId` returns the shift it created, so a retry never opens a second one.
- * `startTime` is the instant the shift really began on the device (default: now). Each till has one shift per slot
- * and business date; a second cashier asking for the same one gets 409. The business date is the device's, else the
- * shop's calendar date at `startTime`.
+ * Creates a shift for the user on a till unless they already have an open one (end_time IS NULL), which is returned
+ * instead. It belongs to no slot until a supervisor or manager assigns it. A repeated `clientId` returns the shift it
+ * created, so a retry never opens a second one. `startTime` is the instant the shift really began on the device
+ * (default: now). The business date is the device's, else the shop's calendar date at `startTime`.
  */
 export const createShift = async ({
   userId,
   tillNumber,
-  slotNumber,
   clientId,
   startTime,
   businessDate,
@@ -84,31 +83,27 @@ export const createShift = async ({
 
   try {
     const { rows } = await pool.query<ShiftRow>(
-      `INSERT INTO shift (user_id, client_id, start_time, till_number, slot_number, business_date)
-       VALUES ($1, $2, COALESCE($3::timestamptz, NOW()), $4, $5,
-               COALESCE($6::date, (COALESCE($3::timestamptz, NOW()) AT TIME ZONE $7)::date))
+      `INSERT INTO shift (user_id, client_id, start_time, till_number, business_date)
+       VALUES ($1, $2, COALESCE($3::timestamptz, NOW()), $4,
+               COALESCE($5::date, (COALESCE($3::timestamptz, NOW()) AT TIME ZONE $6)::date))
        RETURNING ${SHIFT_COLUMNS}`,
       [
         userId,
         clientId ?? null,
         startTime ?? null,
         tillNumber,
-        slotNumber,
         businessDate ?? null,
         env.SHOP_TIME_ZONE,
       ],
     );
     return { shift: toShift(rows[0]), created: true };
   } catch (error) {
-    const { code, constraint } = error as { code?: string; constraint?: string };
+    const { code } = error as { code?: string };
     if (code === PG_FOREIGN_KEY_VIOLATION) throw httpError(404, 'User not found');
     if (code === PG_UNIQUE_VIOLATION) {
       // A concurrent request opened a shift (or used this client id) between our check and insert.
       const byClientId = clientId ? await findShiftByClientId(clientId) : null;
       if (byClientId) return { shift: byClientId, created: false };
-      if (constraint === SHIFT_TILL_SLOT_INDEX) {
-        throw httpError(409, `Till ${tillNumber} already has a shift for slot ${slotNumber} today`);
-      }
       const raced = await findOpenShift(userId);
       if (raced) return { shift: raced, created: false };
     }
@@ -160,13 +155,36 @@ export const closeShift = async (id: number, endTime?: string): Promise<Shift> =
   return shift;
 };
 
+/**
+ * Gives a submitted shift its till (`tillNumber` null takes it off). A shift has one till; a till takes any number
+ * of shifts. An open or approved shift cannot be changed (409). Safe to repeat.
+ */
+export const assignShiftTill = async ({
+  id,
+  tillNumber,
+  updatedBy,
+}: AssignShiftTillInput): Promise<Shift> => {
+  const { rows } = await pool.query<ShiftRow>(
+    `UPDATE shift SET assigned_till = $2, updated_at = NOW(), updated_by = $3
+     WHERE id = $1 AND end_time IS NOT NULL
+       AND (assigned_till IS NOT DISTINCT FROM $2::int
+         OR NOT EXISTS (SELECT 1 FROM shift_sign_off a WHERE a.shift_id = $1))
+     RETURNING ${SHIFT_COLUMNS}`,
+    [id, tillNumber, updatedBy],
+  );
+  if (rows[0]) return toShift(rows[0]);
+  const shift = await getShiftById(id);
+  if (!shift.endTime) throw httpError(409, 'This shift has not been submitted yet');
+  throw httpError(409, 'An approved shift cannot be changed');
+};
+
 /** Shifts that started on the given day (default today), ended and in progress, oldest first. Narrowed to the owner's role when one is given. */
 export const getShiftsForDay = async ({ date, role }: ShiftsForDayFilter = {}): Promise<
   ShiftWithUser[]
 > => {
   const { rows } = await pool.query<ShiftWithUserRow>(
     `SELECT s.id, s.client_id, s.user_id, s.start_time, s.end_time, s.till_number, s.slot_number,
-            s.business_date::text AS business_date, u.user_id AS user_name
+            s.assigned_till, s.business_date::text AS business_date, u.user_id AS user_name
      FROM shift s
      JOIN users u ON u.id = s.user_id
      WHERE ($1::varchar IS NULL OR u.user_role = $1)
@@ -301,7 +319,7 @@ const CHILD_TABLES = [
 const CHANGES_SQL = `
   WITH changed AS (
     SELECT s.id, s.client_id, s.user_id, s.start_time, s.end_time, s.till_number, s.slot_number,
-           s.business_date::text AS business_date, u.user_id AS user_name,
+           s.assigned_till, s.business_date::text AS business_date, u.user_id AS user_name,
            GREATEST(s.created_at, s.updated_at,
              ${CHILD_TABLES.map(([, table]) => `(SELECT MAX(created_at) FROM ${table} WHERE shift_id = s.id)`).join(',\n             ')}
            ) AS changed_at,

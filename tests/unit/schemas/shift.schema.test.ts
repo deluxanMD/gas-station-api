@@ -30,22 +30,19 @@ describe('createShiftSchema', () => {
     jest.useRealTimers();
   });
 
-  it('accepts a user with a till and a slot', () => {
+  it('accepts a user with a till, and ignores a slot', () => {
     const body = { userId: 7, tillNumber: 4, slotNumber: 3 };
 
-    expect(createShiftSchema.parse(body)).toEqual(body);
+    expect(createShiftSchema.parse(body)).toEqual({ userId: 7, tillNumber: 4 });
   });
 
   it.each([
     { userId: 7 },
-    { userId: 7, tillNumber: 4 },
     { userId: 7, slotNumber: 1 },
-    { userId: 7, tillNumber: 0, slotNumber: 1 },
-    { userId: 7, tillNumber: 5, slotNumber: 1 },
-    { userId: 7, tillNumber: 1, slotNumber: 0 },
-    { userId: 7, tillNumber: 1, slotNumber: 4 },
-    { userId: 7, tillNumber: 1.5, slotNumber: 1 },
-    { userId: 7, tillNumber: 1, slotNumber: 1, businessDate: '31/12/2025' },
+    { userId: 7, tillNumber: 0 },
+    { userId: 7, tillNumber: 5 },
+    { userId: 7, tillNumber: 1.5 },
+    { userId: 7, tillNumber: 1, businessDate: '31/12/2025' },
   ])('rejects %j', (body) => {
     expect(createShiftSchema.safeParse(body).success).toBe(false);
   });
@@ -54,7 +51,6 @@ describe('createShiftSchema', () => {
     const body = {
       userId: 7,
       tillNumber: 1,
-      slotNumber: 2,
       clientId: '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90',
       startTime: '2026-01-08T08:00:00.000Z',
       businessDate: '2026-01-08',
@@ -69,7 +65,7 @@ describe('createShiftSchema', () => {
     { startTime: '2026-01-10T12:30:00.000Z' },
     { startTime: '2025-11-01T08:00:00.000Z' },
   ])('rejects %j', (extra) => {
-    const body = { userId: 7, tillNumber: 1, slotNumber: 1, ...extra };
+    const body = { userId: 7, tillNumber: 1, ...extra };
     expect(createShiftSchema.safeParse(body).success).toBe(false);
   });
 });

@@ -110,7 +110,7 @@ export const getShiftsMissingFuel = async ({
      LEFT JOIN fuel f ON f.shift_id = s.id
      WHERE f.id IS NULL
        AND s.business_date BETWEEN $1::date AND $2::date
-       AND s.slot_number IS NOT NULL AND s.till_number IS NOT NULL
+       AND s.till_number IS NOT NULL
      ORDER BY s.business_date, s.slot_number, s.till_number`,
     [from, to],
   );

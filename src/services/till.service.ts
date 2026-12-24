@@ -46,3 +46,7 @@ export const registerTill = async (deviceId: string, createdBy: string): Promise
     client.release();
   }
 };
+
+/** Every till of the shop, set up on a computer yet or not. */
+export const listTills = (): Till[] =>
+  Array.from({ length: env.SHIFT_TILL_COUNT }, (_, i) => ({ tillNumber: i + 1 }));

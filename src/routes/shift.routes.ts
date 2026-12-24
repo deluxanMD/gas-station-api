@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { UserRole } from '@/constants/role.constants';
 import { requireRole } from '@/middlewares/auth.middleware';
 import {
+  assignTill,
   close,
   consolidated,
   create,
@@ -16,6 +17,7 @@ const router = Router();
 const cashierOnly = requireRole(UserRole.Cashier);
 
 router.post('/', cashierOnly, create);
+router.put('/:id/till', requireRole(UserRole.Manager, UserRole.Supervisor), assignTill);
 router.get('/', listShifts);
 router.get('/current', getCurrent);
 router.get('/:id', getById);

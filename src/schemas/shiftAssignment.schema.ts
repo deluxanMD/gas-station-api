@@ -18,6 +18,3 @@ export const assignTillSlotSchema = z.object({
   // The cashier who works that till in that slot; null leaves it with nobody.
   userId: z.number().int().positive().nullable(),
 });
-
-// A cashier taking the till they sit at for the slot they are in; who is taking it is the signed-in cashier.
-export const claimTillSlotSchema = assignTillSlotSchema.omit({ userId: true });

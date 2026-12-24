@@ -30,10 +30,15 @@ export const shiftTillColumns = `
     ADD COLUMN IF NOT EXISTS business_date DATE
 `;
 
-// The same till cannot be worked twice in the same slot of a day, however many cashiers try.
-export const shiftTillSlotIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS shift_till_slot_day
-  ON shift (business_date, slot_number, till_number) WHERE till_number IS NOT NULL
+// Which submissions make up a shift is the supervisor's call, so a till is not limited to one per shift. Drops the
+// index that did limit it from databases made before.
+export const shiftTillSlotIndexDrop = `
+  DROP INDEX IF EXISTS shift_till_slot_day
+`;
+
+// The till a manager or supervisor gives a submitted shift on the review screen; till_number stays the computer's.
+export const shiftAssignedTillColumn = `
+  ALTER TABLE shift ADD COLUMN IF NOT EXISTS assigned_till INTEGER
 `;
 
 export const shiftClientIdIndex = `

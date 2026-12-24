@@ -37,12 +37,13 @@ import {
 import { rolesSeed, rolesTable } from '@/db/schema/roles';
 import { idempotencyKeyCreatedIndex, idempotencyKeyTable } from '@/db/schema/idempotency';
 import {
+  shiftAssignedTillColumn,
   shiftClientIdColumn,
   shiftClientIdIndex,
   shiftOpenIndex,
   shiftTable,
   shiftTillColumns,
-  shiftTillSlotIndex,
+  shiftTillSlotIndexDrop,
 } from '@/db/schema/shifts';
 import {
   shiftAssignmentDropWithoutTill,
@@ -52,7 +53,7 @@ import {
   shiftAssignmentTillSlotIndex,
 } from '@/db/schema/shiftAssignments';
 import { refreshTokenExpiresIndex, refreshTokenTable } from '@/db/schema/refreshToken';
-import { shiftApprovalTable } from '@/db/schema/shiftApproval';
+import { shiftSignOffTable } from '@/db/schema/shiftApproval';
 import { tillTable } from '@/db/schema/till';
 import { usersTable } from '@/db/schema/users';
 
@@ -68,13 +69,14 @@ export const schema: readonly string[] = [
   shiftClientIdColumn,
   shiftClientIdIndex,
   shiftTillColumns,
-  shiftTillSlotIndex,
+  shiftTillSlotIndexDrop,
+  shiftAssignedTillColumn,
   shiftAssignmentTable,
   shiftAssignmentTillColumn,
   shiftAssignmentDropWithoutTill,
   shiftAssignmentTillRequired,
   shiftAssignmentTillSlotIndex,
-  shiftApprovalTable,
+  shiftSignOffTable,
   tillTable,
   creditTotalsTable,
   creditTotalsShiftIndex,
