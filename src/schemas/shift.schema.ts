@@ -1,15 +1,13 @@
 import { env } from '@/config/env';
 import { UserRole } from '@/constants/role.constants';
-import { SHIFT_SLOT_COUNT } from '@/constants/shift.constants';
 import { z } from 'zod';
 import { businessDate } from '@/schemas/businessDate.schema';
 import { clientTimestamp } from '@/schemas/clientTime.schema';
 
 export const createShiftSchema = z.object({
   userId: z.number().int().positive(),
-  // Which of the shop's tills the cashier works, and which of the day's three slots.
+  // The till the computer is. The till it is reviewed under is assigned afterwards.
   tillNumber: z.number().int().min(1).max(env.SHIFT_TILL_COUNT),
-  slotNumber: z.number().int().min(1).max(SHIFT_SLOT_COUNT),
   clientId: z.string().uuid().optional(),
   startTime: clientTimestamp.optional(),
   // The device's own business date; the shop's calendar date at startTime when absent.
@@ -18,6 +16,11 @@ export const createShiftSchema = z.object({
 
 export const closeShiftBodySchema = z.object({
   endTime: clientTimestamp.optional(),
+});
+
+// The till a submitted shift is given on review; null takes it off.
+export const assignShiftTillSchema = z.object({
+  tillNumber: z.number().int().min(1).max(env.SHIFT_TILL_COUNT).nullable(),
 });
 
 export const shiftClientIdSchema = z.string().uuid();

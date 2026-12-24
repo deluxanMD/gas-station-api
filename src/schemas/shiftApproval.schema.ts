@@ -1,10 +1,8 @@
 import { z } from 'zod';
-import { SHIFT_SLOT_COUNT } from '@/constants/shift.constants';
 import { businessDate } from '@/schemas/businessDate.schema';
 
 export const approveShiftSchema = z.object({
-  businessDate,
-  slotNumber: z.number().int().min(1).max(SHIFT_SLOT_COUNT),
+  shiftId: z.number().int().positive(),
   userId: z.number().int().positive(),
 });
 

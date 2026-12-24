@@ -2,6 +2,7 @@ import { UserRole } from '@/constants/role.constants';
 import { pool } from '@/config/database';
 import {
   assertShiftOpen,
+  assignShiftTill,
   closeShift,
   consolidateShifts,
   createShift,
@@ -16,7 +17,7 @@ jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const CLIENT_ID = '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90';
-const TILL = { tillNumber: 2, slotNumber: 1 };
+const TILL = { tillNumber: 2 };
 
 const row = (endTime: Date | null): Record<string, unknown> => ({
   id: 5,
@@ -26,6 +27,7 @@ const row = (endTime: Date | null): Record<string, unknown> => ({
   end_time: endTime,
   till_number: 2,
   slot_number: 1,
+  assigned_till: null,
   business_date: '2026-01-01',
 });
 
@@ -104,6 +106,7 @@ describe('Shift service', () => {
         endTime: null,
         tillNumber: 2,
         slotNumber: 1,
+        assignedTill: null,
         businessDate: '2026-01-01',
       });
     });
@@ -136,6 +139,7 @@ describe('Shift service', () => {
           endTime: null,
           tillNumber: 2,
           slotNumber: 1,
+          assignedTill: null,
           businessDate: '2026-01-01',
         },
         {
@@ -147,6 +151,7 @@ describe('Shift service', () => {
           endTime: '2026-01-01T16:00:00.000Z',
           tillNumber: 2,
           slotNumber: 1,
+          assignedTill: null,
           businessDate: '2026-01-01',
         },
       ]);
@@ -206,6 +211,7 @@ describe('Shift service', () => {
       expect(result.shift).toMatchObject({
         tillNumber: 2,
         slotNumber: 1,
+        assignedTill: null,
         businessDate: '2026-01-01',
       });
       expect(query.mock.calls[2][1]).toEqual([
@@ -213,7 +219,6 @@ describe('Shift service', () => {
         CLIENT_ID,
         '2026-01-01T08:00:00.000Z',
         2,
-        1,
         '2025-12-31',
         'America/Toronto',
       ]);
@@ -225,7 +230,7 @@ describe('Shift service', () => {
 
       await createShift({ userId: 7, ...TILL });
 
-      expect(query.mock.calls[1][1]).toEqual([7, null, null, 2, 1, null, 'America/Toronto']);
+      expect(query.mock.calls[1][1]).toEqual([7, null, null, 2, null, 'America/Toronto']);
     });
 
     it('attaches the client id to the open shift started without one', async () => {
@@ -251,30 +256,28 @@ describe('Shift service', () => {
 
       expect(result).toMatchObject({ created: false, shift: { id: 5 } });
     });
+  });
 
-    it('responds 409 when another cashier already has the till and slot', async () => {
-      query
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
-        .mockRejectedValueOnce({ code: '23505', constraint: 'shift_till_slot_day' })
-        .mockResolvedValueOnce({ rows: [] });
+  describe('assignShiftTill', () => {
+    const input = { id: 7, tillNumber: 2, updatedBy: 'demo_manager' };
 
-      await expect(createShift({ userId: 7, ...TILL, clientId: CLIENT_ID })).rejects.toMatchObject({
-        statusCode: 409,
-        message: 'Till 2 already has a shift for slot 1 today',
-      });
+    it('gives the submitted shift its till', async () => {
+      query.mockReset().mockResolvedValueOnce({ rows: [{ ...row(null), assigned_till: 2 }] });
+
+      await expect(assignShiftTill(input)).resolves.toMatchObject({ assignedTill: 2 });
+      expect(query.mock.calls[0][1]).toEqual([7, 2, 'demo_manager']);
     });
 
-    it('still maps a retry of the same start to its shift when the till index trips', async () => {
+    it.each([
+      [null, 'This shift has not been submitted yet'],
+      [new Date('2026-01-01T16:00:00.000Z'), 'An approved shift cannot be changed'],
+    ])('is 409 when nothing was updated (ended %s)', async (endTime, message) => {
       query
+        .mockReset()
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
-        .mockRejectedValueOnce({ code: '23505', constraint: 'shift_till_slot_day' })
-        .mockResolvedValueOnce({ rows: [{ ...row(null), client_id: CLIENT_ID }] });
+        .mockResolvedValueOnce({ rows: [row(endTime)] });
 
-      const result = await createShift({ userId: 7, ...TILL, clientId: CLIENT_ID });
-
-      expect(result).toMatchObject({ created: false, shift: { clientId: CLIENT_ID } });
+      await expect(assignShiftTill(input)).rejects.toMatchObject({ statusCode: 409, message });
     });
   });
 

@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
+import type { AuthenticatedUser } from '@/types/auth.types';
 import {
+  assignShiftTillSchema,
   closeShiftBodySchema,
   consolidatedShiftsSchema,
   createShiftSchema,
@@ -8,6 +10,7 @@ import {
   shiftIdParamSchema,
 } from '@/schemas/shift.schema';
 import {
+  assignShiftTill,
   closeShift,
   consolidateShifts,
   createShift,
@@ -118,6 +121,34 @@ export const close = async (req: Request, res: Response, next: NextFunction): Pr
     if (!body.success) throw validationError(body.error);
 
     const shift = await closeShift(parsed.data.id, body.data.endTime);
+    res.status(200).json({
+      status: 'success',
+      data: shift,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const assignTill = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const params = shiftIdParamSchema.safeParse(req.params);
+    if (!params.success) throw validationError(params.error);
+
+    const body = assignShiftTillSchema.safeParse(req.body);
+    if (!body.success) throw validationError(body.error);
+
+    const { userId } = res.locals.user as AuthenticatedUser;
+    const shift = await assignShiftTill({
+      id: params.data.id,
+      tillNumber: body.data.tillNumber,
+      updatedBy: userId,
+    });
     res.status(200).json({
       status: 'success',
       data: shift,

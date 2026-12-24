@@ -8,6 +8,7 @@ export interface ShiftRow {
   end_time: Date | null;
   till_number: number | null;
   slot_number: number | null;
+  assigned_till: number | null;
   business_date: string | null;
 }
 
@@ -22,9 +23,11 @@ export interface Shift {
   userId: number;
   startTime: string;
   endTime: string | null;
-  // Which till and slot of the day it covers; null for shifts made before tills existed.
+  // The till it was entered on. slotNumber is only set on shifts reviewed before assigned tills.
   tillNumber: number | null;
   slotNumber: number | null;
+  // The till a supervisor or manager gave the shift on review; null until then.
+  assignedTill: number | null;
   // YYYY-MM-DD; not always the calendar date of startTime (a night slot runs past midnight).
   businessDate: string | null;
 }
@@ -61,10 +64,15 @@ export interface ShiftChanges {
 export interface CreateShiftInput {
   userId: number;
   tillNumber: number;
-  slotNumber: number;
   clientId?: string;
   startTime?: string;
   businessDate?: string;
+}
+
+export interface AssignShiftTillInput {
+  id: number;
+  tillNumber: number | null;
+  updatedBy: string;
 }
 
 export interface ShiftsForDayFilter {

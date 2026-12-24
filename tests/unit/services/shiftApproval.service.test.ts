@@ -6,15 +6,13 @@ jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const row = {
-  business_date: '2026-12-21',
-  slot_number: 1,
+  shift_id: 11,
   approved_by: 'demo_supervisor',
   approver_role: 'SUPERVISOR',
   approved_at: new Date('2026-12-21T15:00:00.000Z'),
 };
 const approval = {
-  businessDate: '2026-12-21',
-  slotNumber: 1,
+  shiftId: 11,
   approvedBy: 'demo_supervisor',
   approverRole: 'SUPERVISOR',
   approvedAt: '2026-12-21T15:00:00.000Z',
@@ -37,17 +35,15 @@ describe('approveShift', () => {
   it('inserts without overwriting an earlier approval and returns the stored one', async () => {
     query.mockResolvedValueOnce({ rowCount: 1 }).mockResolvedValueOnce({ rows: [row] });
 
-    await expect(
-      approveShift({ businessDate: '2026-12-21', slotNumber: 1, userId: 4 }),
-    ).resolves.toEqual(approval);
-    expect(query.mock.calls[0][0]).toContain('ON CONFLICT (business_date, slot_number) DO NOTHING');
+    await expect(approveShift({ shiftId: 11, userId: 4 })).resolves.toEqual(approval);
+    expect(query.mock.calls[0][0]).toContain('ON CONFLICT (shift_id) DO NOTHING');
   });
 
   it('is 404 when the user does not exist', async () => {
     query.mockResolvedValueOnce({ rowCount: 0 }).mockResolvedValueOnce({ rows: [] });
 
-    await expect(
-      approveShift({ businessDate: '2026-12-21', slotNumber: 1, userId: 99 }),
-    ).rejects.toMatchObject({ statusCode: 404 });
+    await expect(approveShift({ shiftId: 11, userId: 99 })).rejects.toMatchObject({
+      statusCode: 404,
+    });
   });
 });

@@ -1,7 +1,5 @@
 export interface ShiftApproval {
-  // YYYY-MM-DD.
-  businessDate: string;
-  slotNumber: number;
+  shiftId: number;
   // The user name of who approved it, and their role.
   approvedBy: string;
   approverRole: string | null;
@@ -9,16 +7,14 @@ export interface ShiftApproval {
 }
 
 export interface ShiftApprovalRow {
-  business_date: string;
-  slot_number: number;
+  shift_id: number;
   approved_by: string;
   approver_role: string | null;
   approved_at: Date;
 }
 
 export interface ApproveShiftInput {
-  businessDate: string;
-  slotNumber: number;
+  shiftId: number;
   // `users.id` of who approves.
   userId: number;
 }
