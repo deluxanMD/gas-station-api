@@ -23,6 +23,7 @@ export const fuelDeliveryRekey = rekeyToBusinessDate('fuel_delivery');
 
 // A bill of lading is one delivery: a retry of the same one is rejected instead of duplicated.
 export const fuelDeliveryBolIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS fuel_delivery_one_bol_per_day
-  ON fuel_delivery (business_date, bol_number)
+  DROP INDEX IF EXISTS fuel_delivery_one_bol_per_day;
+  CREATE UNIQUE INDEX IF NOT EXISTS fuel_delivery_one_bol_per_site_day
+  ON fuel_delivery (site_id, business_date, bol_number)
 `;

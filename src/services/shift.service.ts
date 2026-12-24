@@ -69,6 +69,7 @@ export const createShift = async ({
   clientId,
   startTime,
   businessDate,
+  siteId,
 }: CreateShiftInput): Promise<{ shift: Shift; created: boolean }> => {
   if (clientId) {
     const known = await findShiftByClientId(clientId);
@@ -83,9 +84,9 @@ export const createShift = async ({
 
   try {
     const { rows } = await pool.query<ShiftRow>(
-      `INSERT INTO shift (user_id, client_id, start_time, till_number, business_date)
+      `INSERT INTO shift (user_id, client_id, start_time, till_number, business_date, site_id)
        VALUES ($1, $2, COALESCE($3::timestamptz, NOW()), $4,
-               COALESCE($5::date, (COALESCE($3::timestamptz, NOW()) AT TIME ZONE $6)::date))
+               COALESCE($5::date, (COALESCE($3::timestamptz, NOW()) AT TIME ZONE $6)::date), $7)
        RETURNING ${SHIFT_COLUMNS}`,
       [
         userId,
@@ -94,12 +95,13 @@ export const createShift = async ({
         tillNumber,
         businessDate ?? null,
         env.SHOP_TIME_ZONE,
+        siteId,
       ],
     );
     return { shift: toShift(rows[0]), created: true };
   } catch (error) {
     const { code } = error as { code?: string };
-    if (code === PG_FOREIGN_KEY_VIOLATION) throw httpError(404, 'User not found');
+    if (code === PG_FOREIGN_KEY_VIOLATION) throw httpError(404, 'User or site not found');
     if (code === PG_UNIQUE_VIOLATION) {
       // A concurrent request opened a shift (or used this client id) between our check and insert.
       const byClientId = clientId ? await findShiftByClientId(clientId) : null;

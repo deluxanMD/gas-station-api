@@ -52,6 +52,7 @@ export interface FuelVarianceDay {
 export interface FuelVarianceFilter {
   from: string;
   to: string;
+  siteId: number;
 }
 
 export interface DispensedByDateRow {

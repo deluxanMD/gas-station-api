@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_SITE_ID } from '@/constants/dispatch.constants';
 import { FUEL_VARIANCE_MAX_DAYS } from '@/constants/fuel.constants';
 import { businessDate } from '@/schemas/businessDate.schema';
 
@@ -9,8 +10,9 @@ export const fuelVarianceQuerySchema = z
     from: businessDate,
     // The same day as `from` when absent.
     to: businessDate.optional(),
+    siteId: z.coerce.number().int().positive().default(DEFAULT_SITE_ID),
   })
-  .transform(({ from, to }) => ({ from, to: to ?? from }))
+  .transform(({ from, to, siteId }) => ({ from, to: to ?? from, siteId }))
   .refine(({ from, to }) => from <= to, { message: '`to` must not be before `from`', path: ['to'] })
   .refine(
     ({ from, to }) =>

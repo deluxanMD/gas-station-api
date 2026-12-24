@@ -1,7 +1,7 @@
 import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
 import { pool } from '@/config/database';
 import type { CreateFuelInput } from '@/schemas/fuel.schema';
-import type { Fuel, FuelRow } from '@/types/fuel.types';
+import type { Fuel, FuelRow, SiteSales, SiteSalesRow } from '@/types/fuel.types';
 import type {
   DispensedByDate,
   DispensedByDateRow,
@@ -72,6 +72,7 @@ export const createFuel = async (input: CreateFuelInput): Promise<Fuel> => {
 export const getDispensedByDate = async ({
   from,
   to,
+  siteId,
 }: FuelVarianceFilter): Promise<DispensedByDate[]> => {
   const { rows } = await pool.query<DispensedByDateRow>(
     `SELECT to_char(s.business_date, 'YYYY-MM-DD') AS business_date,
@@ -80,10 +81,10 @@ export const getDispensedByDate = async ({
             SUM(f.volume_biodiesel) AS diesel
      FROM fuel f
      JOIN shift s ON s.id = f.shift_id
-     WHERE s.business_date BETWEEN $1::date AND $2::date
+     WHERE s.business_date BETWEEN $1::date AND $2::date AND s.site_id = $3
      GROUP BY s.business_date
      ORDER BY s.business_date`,
-    [from, to],
+    [from, to, siteId],
   );
   return rows.map((row) => ({
     businessDate: row.business_date,
@@ -101,6 +102,7 @@ export const getDispensedByDate = async ({
 export const getShiftsMissingFuel = async ({
   from,
   to,
+  siteId,
 }: FuelVarianceFilter): Promise<MissingFuelByDate[]> => {
   const { rows } = await pool.query<MissingFuelRow>(
     `SELECT to_char(s.business_date, 'YYYY-MM-DD') AS business_date, s.slot_number, s.till_number,
@@ -109,10 +111,10 @@ export const getShiftsMissingFuel = async ({
      JOIN users u ON u.id = s.user_id
      LEFT JOIN fuel f ON f.shift_id = s.id
      WHERE f.id IS NULL
-       AND s.business_date BETWEEN $1::date AND $2::date
+       AND s.business_date BETWEEN $1::date AND $2::date AND s.site_id = $3
        AND s.till_number IS NOT NULL
      ORDER BY s.business_date, s.slot_number, s.till_number`,
-    [from, to],
+    [from, to, siteId],
   );
   return rows.map((row) => ({
     businessDate: row.business_date,
@@ -120,5 +122,31 @@ export const getShiftsMissingFuel = async ({
     tillNumber: row.till_number,
     cashier: row.cashier,
     open: row.open,
+  }));
+};
+
+/** Litres sold per site and grade over the last `days` business days, and on how many of them sales were recorded. */
+export const getRecentSalesBySite = async (days: number): Promise<SiteSales[]> => {
+  const { rows } = await pool.query<SiteSalesRow>(
+    `SELECT s.site_id, COUNT(DISTINCT s.business_date)::int AS days,
+            SUM(f.volume_reg_87) AS reg_87, SUM(f.volume_extra_89) AS extra_89,
+            SUM(f.volume_supr_91) AS supr_91, SUM(f.volume_plus_93) AS plus_93,
+            SUM(f.volume_biodiesel) AS diesel
+     FROM fuel f
+     JOIN shift s ON s.id = f.shift_id
+     WHERE s.business_date >= CURRENT_DATE - $1::int
+     GROUP BY s.site_id`,
+    [days],
+  );
+  return rows.map((row) => ({
+    siteId: row.site_id,
+    days: row.days,
+    sold: {
+      reg87: row.reg_87,
+      extra89: row.extra_89,
+      supr91: row.supr_91,
+      plus93: row.plus_93,
+      diesel: row.diesel,
+    },
   }));
 };

@@ -1,6 +1,7 @@
 import { env } from '@/config/env';
 import { UserRole } from '@/constants/role.constants';
 import { z } from 'zod';
+import { siteId } from '@/schemas/siteId.schema';
 import { businessDate } from '@/schemas/businessDate.schema';
 import { clientTimestamp } from '@/schemas/clientTime.schema';
 
@@ -9,6 +10,7 @@ export const createShiftSchema = z.object({
   // The till the computer is. The till it is reviewed under is assigned afterwards.
   tillNumber: z.number().int().min(1).max(env.SHIFT_TILL_COUNT),
   clientId: z.string().uuid().optional(),
+  siteId,
   startTime: clientTimestamp.optional(),
   // The device's own business date; the shop's calendar date at startTime when absent.
   businessDate: businessDate.optional(),

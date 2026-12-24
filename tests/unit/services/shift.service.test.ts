@@ -17,7 +17,7 @@ jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
 
 const CLIENT_ID = '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90';
-const TILL = { tillNumber: 2 };
+const TILL = { tillNumber: 2, siteId: 1 };
 
 const row = (endTime: Date | null): Record<string, unknown> => ({
   id: 5,
@@ -221,6 +221,7 @@ describe('Shift service', () => {
         2,
         '2025-12-31',
         'America/Toronto',
+        1,
       ]);
     });
 
@@ -230,7 +231,7 @@ describe('Shift service', () => {
 
       await createShift({ userId: 7, ...TILL });
 
-      expect(query.mock.calls[1][1]).toEqual([7, null, null, 2, null, 'America/Toronto']);
+      expect(query.mock.calls[1][1]).toEqual([7, null, null, 2, null, 'America/Toronto', 1]);
     });
 
     it('attaches the client id to the open shift started without one', async () => {

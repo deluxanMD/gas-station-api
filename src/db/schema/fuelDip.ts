@@ -21,8 +21,19 @@ export const fuelDipTable = `
 
 export const fuelDipRekey = rekeyToBusinessDate('fuel_dip');
 
-// One reading per day: a repeated submission is rejected instead of duplicating it.
+// A spot reading is one dispatch asked for during the day; it sits beside the day's closing dip.
+export const fuelDipSpotColumn = `
+  ALTER TABLE fuel_dip ADD COLUMN IF NOT EXISTS is_spot BOOLEAN NOT NULL DEFAULT FALSE
+`;
+
+// One closing reading per site and day: a repeated submission is rejected instead of duplicating it.
 export const fuelDipDayIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS fuel_dip_one_per_day
-  ON fuel_dip (business_date)
+  DROP INDEX IF EXISTS fuel_dip_one_per_day;
+  CREATE UNIQUE INDEX IF NOT EXISTS fuel_dip_one_per_site_day
+  ON fuel_dip (site_id, business_date) WHERE NOT is_spot
+`;
+
+export const fuelDipSpotIndex = `
+  CREATE UNIQUE INDEX IF NOT EXISTS fuel_dip_one_spot_per_instant
+  ON fuel_dip (site_id, dip_at) WHERE is_spot
 `;

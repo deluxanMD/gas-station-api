@@ -62,6 +62,7 @@ export interface ShiftChanges {
 }
 
 export interface CreateShiftInput {
+  siteId: number;
   userId: number;
   tillNumber: number;
   clientId?: string;

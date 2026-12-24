@@ -33,3 +33,27 @@ export interface FuelRow {
   total_volume: number;
   total_sales: number;
 }
+
+export interface SoldLitres {
+  reg87: number;
+  extra89: number;
+  supr91: number;
+  plus93: number;
+  diesel: number;
+}
+
+export interface SiteSales {
+  siteId: number;
+  days: number;
+  sold: SoldLitres;
+}
+
+export interface SiteSalesRow {
+  site_id: number;
+  days: number;
+  reg_87: number;
+  extra_89: number;
+  supr_91: number;
+  plus_93: number;
+  diesel: number;
+}
