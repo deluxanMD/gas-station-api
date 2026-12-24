@@ -35,14 +35,22 @@ export const createLottoReportSchema = z
     slips: z.array(slip),
   })
   .superRefine((input, ctx) => {
-    const types = input.slips.map((s) => s.slipType).sort();
-    const expected = Object.values(LottoSlipType).sort();
-    if (types.length !== expected.length || types.some((type, i) => type !== expected[i])) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['slips'],
-        message: `Slips must cover each of ${expected.join(', ')} exactly once`,
-      });
+    const issue = (message: string): void =>
+      ctx.addIssue({ code: 'custom', path: ['slips'], message });
+    const ofType = (type: LottoSlipType) => input.slips.filter((s) => s.slipType === type);
+
+    for (const type of [LottoSlipType.PreviousDay, LottoSlipType.DayEnd]) {
+      if (ofType(type).length !== 1) issue(`Slips must include ${type} exactly once`);
+    }
+    if (ofType(LottoSlipType.Yesterday).length > 1) {
+      issue(`Slips must include ${LottoSlipType.Yesterday} at most once`);
+    }
+    const fullDays = ofType(LottoSlipType.FullDay).map((s) => s.reportDate);
+    if (
+      fullDays.length > 1 &&
+      (fullDays.includes(null) || new Set(fullDays).size !== fullDays.length)
+    ) {
+      issue(`Each ${LottoSlipType.FullDay} slip needs its own report date`);
     }
   });
 

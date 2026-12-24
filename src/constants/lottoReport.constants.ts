@@ -1,5 +1,6 @@
 // The slip columns of the Lotto Reports form. PREVIOUS_DAY is a snapshot of the
-// prior day's day-end slip so a report's Net stays reproducible.
+// last report's day-end slip so a report's Net stays reproducible. FULL_DAY repeats,
+// one per day since then. YESTERDAY is only sent by older portal versions.
 export enum LottoSlipType {
   PreviousDay = 'PREVIOUS_DAY',
   Yesterday = 'YESTERDAY',

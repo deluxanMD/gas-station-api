@@ -43,7 +43,19 @@ ${amountColumns}
   )
 `;
 
+// Replaced by the two indexes below, which let FULL_DAY repeat.
+export const lottoReportSlipTypeIndexDrop = `
+  DROP INDEX IF EXISTS lotto_report_slip_one_per_type
+`;
+
 export const lottoReportSlipIndex = `
-  CREATE UNIQUE INDEX IF NOT EXISTS lotto_report_slip_one_per_type
+  CREATE UNIQUE INDEX IF NOT EXISTS lotto_report_slip_one_per_single_type
   ON lotto_report_slip (report_id, slip_type)
+  WHERE slip_type <> '${LottoSlipType.FullDay}'
+`;
+
+export const lottoReportSlipDayIndex = `
+  CREATE UNIQUE INDEX IF NOT EXISTS lotto_report_slip_one_per_full_day
+  ON lotto_report_slip (report_id, report_date)
+  WHERE slip_type = '${LottoSlipType.FullDay}'
 `;
