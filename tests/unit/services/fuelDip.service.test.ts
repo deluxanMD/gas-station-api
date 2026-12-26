@@ -9,6 +9,8 @@ const query = jest.mocked(pool.query) as unknown as jest.Mock;
 const input: CreateFuelDipInput = {
   businessDate: '2026-11-09',
   userId: 2,
+  siteId: 3,
+  isSpot: false,
   dipAt: '2026-11-09T16:45:00.000Z',
   regularTcVolume: 1,
   regularUllage90: 2,
@@ -35,7 +37,18 @@ describe('createFuelDip', () => {
   it('saves the row under the business date and maps it back to camelCase', async () => {
     query.mockResolvedValue({ rows: [row] });
 
-    await expect(createFuelDip(input)).resolves.toEqual({ id: 9, ...input });
+    await expect(createFuelDip(input)).resolves.toEqual({
+      id: 9,
+      businessDate: input.businessDate,
+      userId: 2,
+      dipAt: input.dipAt,
+      regularTcVolume: 1,
+      regularUllage90: 2,
+      premiumTcVolume: 3,
+      premiumUllage90: 4,
+      dieselTcVolume: 5,
+      dieselUllage90: 6,
+    });
     expect(query.mock.calls[0][1]).toEqual([
       '2026-11-09',
       2,
@@ -46,6 +59,8 @@ describe('createFuelDip', () => {
       4,
       5,
       6,
+      3,
+      false,
     ]);
   });
 

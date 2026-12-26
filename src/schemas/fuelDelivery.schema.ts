@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { siteId } from '@/schemas/siteId.schema';
 import { businessDate } from '@/schemas/businessDate.schema';
 
 // Volumes are litres to two decimals.
@@ -10,6 +11,7 @@ export const createFuelDeliverySchema = z
     userId: z.number().int().positive(),
     deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
     bolNumber: z.string().trim().min(1).max(50),
+    siteId,
     reg: volume,
     prem: volume,
     diesel: volume,

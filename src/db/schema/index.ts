@@ -9,7 +9,31 @@ import {
   fuelDeliveryRekey,
   fuelDeliveryTable,
 } from '@/db/schema/fuelDelivery';
-import { fuelDipDayIndex, fuelDipRekey, fuelDipTable } from '@/db/schema/fuelDip';
+import {
+  fuelDipDayIndex,
+  fuelDipRekey,
+  fuelDipSpotColumn,
+  fuelDipSpotIndex,
+  fuelDipTable,
+} from '@/db/schema/fuelDip';
+import {
+  fuelDeliverySiteColumn,
+  fuelDipSiteColumn,
+  shiftSiteColumn,
+  siteSeed,
+  siteTable,
+} from '@/db/schema/site';
+import {
+  adjustmentTable,
+  dipRequestTable,
+  driverTable,
+  equipmentOutageTable,
+  loadCompartmentTable,
+  loadTable,
+  trailerTable,
+  tripTable,
+  truckTable,
+} from '@/db/schema/dispatch';
 import { payoutsShiftIndex, payoutsTable } from '@/db/schema/payouts';
 import { creditTotalsShiftIndex, creditTotalsTable } from '@/db/schema/creditTotals';
 import {
@@ -66,7 +90,10 @@ export const schema: readonly string[] = [
   usersTable,
   refreshTokenTable,
   refreshTokenExpiresIndex,
+  siteTable,
+  siteSeed,
   shiftTable,
+  shiftSiteColumn,
   shiftOpenIndex,
   shiftClientIdColumn,
   shiftClientIdIndex,
@@ -92,10 +119,14 @@ export const schema: readonly string[] = [
   fuelShiftIndex,
   fuelDeliveryTable,
   fuelDeliveryRekey,
+  fuelDeliverySiteColumn,
   fuelDeliveryBolIndex,
   fuelDipTable,
   fuelDipRekey,
+  fuelDipSiteColumn,
+  fuelDipSpotColumn,
   fuelDipDayIndex,
+  fuelDipSpotIndex,
   scratchTicketReportTable,
   scratchTicketReportShiftIndex,
   scratchTicketLineTable,
@@ -112,4 +143,13 @@ export const schema: readonly string[] = [
   lottoReconciliationDayIndex,
   idempotencyKeyTable,
   idempotencyKeyCreatedIndex,
+  driverTable,
+  truckTable,
+  trailerTable,
+  equipmentOutageTable,
+  tripTable,
+  loadTable,
+  loadCompartmentTable,
+  adjustmentTable,
+  dipRequestTable,
 ];

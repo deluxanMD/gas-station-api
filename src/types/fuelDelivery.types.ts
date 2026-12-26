@@ -1,3 +1,5 @@
+import type { ProductLitres } from '@/types/dispatch.types';
+
 export interface FuelDelivery {
   id: number;
   // YYYY-MM-DD: the business day the record belongs to.
@@ -22,4 +24,18 @@ export interface FuelDeliveryRow {
   prem: number;
   diesel: number;
   total: number;
+}
+
+export interface SiteReceipt {
+  siteId: number;
+  deliveryDate: string;
+  litres: ProductLitres;
+}
+
+export interface SiteReceiptRow {
+  site_id: number;
+  delivery_date: string;
+  reg: number;
+  prem: number;
+  diesel: number;
 }

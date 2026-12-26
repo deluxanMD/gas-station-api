@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { siteId } from '@/schemas/siteId.schema';
 import { businessDate } from '@/schemas/businessDate.schema';
 
 // Volumes are litres to two decimals.
@@ -8,6 +9,9 @@ export const createFuelDipSchema = z.object({
   businessDate,
   userId: z.number().int().positive(),
   dipAt: z.string().datetime({ offset: true }),
+  siteId,
+  // A reading dispatch asked for, beside the day's closing dip.
+  isSpot: z.boolean().default(false),
   regularTcVolume: volume,
   regularUllage90: volume,
   premiumTcVolume: volume,

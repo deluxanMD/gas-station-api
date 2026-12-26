@@ -6,6 +6,7 @@ import { resolveShiftClientId } from '@/middlewares/shiftClientId.middleware';
 import authRouter from './auth.routes';
 import creditTotalsRouter from './creditTotals.routes';
 import dailySummaryReportRouter from './dailySummaryReport.routes';
+import dispatchRouter from './dispatch.routes';
 import fuelDipRouter from './fuelDip.routes';
 import fuelRouter from './fuel.routes';
 import fuelDeliveryRouter from './fuelDelivery.routes';
@@ -22,6 +23,17 @@ import syncRouter from './sync.routes';
 import tillRouter from './till.routes';
 
 const router = Router();
+
+const DISPATCH_PATHS = [
+  '/sites',
+  '/dip-requests',
+  '/dispatch-forecasts',
+  '/dispatch-trips',
+  '/drivers',
+  '/trucks',
+  '/trailers',
+  '/equipment-outages',
+];
 
 // Authenticated writes are attributed to the signed-in user and can be retried safely with an Idempotency-Key.
 const secured = [requireAuth, requireOwnUserId, idempotency];
@@ -49,5 +61,8 @@ router.use('/payouts', ...shiftRecord, payoutsRouter);
 router.use('/scratch-tickets', ...secured, scratchTicketRouter);
 router.use('/sync', ...secured, syncRouter);
 router.use('/tills', requireAuth, tillRouter);
+// Sites, fleet, trips and dip requests share one router with several paths of its own.
+router.use(DISPATCH_PATHS, requireAuth, idempotency);
+router.use(dispatchRouter);
 
 export default router;

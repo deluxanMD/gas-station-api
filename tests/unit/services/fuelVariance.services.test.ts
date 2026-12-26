@@ -6,7 +6,7 @@ import { getDipsByDate } from '@/services/fuelDip.service';
 jest.mock('@/config/database', () => ({ pool: { query: jest.fn() } }));
 
 const query = jest.mocked(pool.query) as unknown as jest.Mock;
-const range = { from: '2026-12-19', to: '2026-12-21' };
+const range = { from: '2026-12-19', to: '2026-12-21', siteId: 2 };
 
 beforeEach(() => query.mockReset());
 
@@ -24,7 +24,7 @@ describe('getDispensedByDate', () => {
         dispensed: { reg87: 10, extra89: 2, supr91: 3, plus93: 4, diesel: 5 },
       },
     ]);
-    expect(query.mock.calls[0][1]).toEqual(['2026-12-19', '2026-12-21']);
+    expect(query.mock.calls[0][1]).toEqual(['2026-12-19', '2026-12-21', 2]);
   });
 });
 

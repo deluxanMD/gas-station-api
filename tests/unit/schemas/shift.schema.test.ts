@@ -33,7 +33,7 @@ describe('createShiftSchema', () => {
   it('accepts a user with a till, and ignores a slot', () => {
     const body = { userId: 7, tillNumber: 4, slotNumber: 3 };
 
-    expect(createShiftSchema.parse(body)).toEqual({ userId: 7, tillNumber: 4 });
+    expect(createShiftSchema.parse(body)).toEqual({ userId: 7, tillNumber: 4, siteId: 1 });
   });
 
   it.each([
@@ -51,6 +51,7 @@ describe('createShiftSchema', () => {
     const body = {
       userId: 7,
       tillNumber: 1,
+      siteId: 2,
       clientId: '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90',
       startTime: '2026-01-08T08:00:00.000Z',
       businessDate: '2026-01-08',

@@ -9,6 +9,7 @@ const query = jest.mocked(pool.query) as unknown as jest.Mock;
 const input: CreateFuelDeliveryInput = {
   businessDate: '2026-11-09',
   userId: 2,
+  siteId: 1,
   deliveryDate: '2026-11-08',
   bolNumber: 'BOL-1001',
   reg: 5000,
@@ -53,6 +54,7 @@ describe('createFuelDelivery', () => {
       2000.5,
       3000,
       10000.5,
+      1,
     ]);
   });
 
