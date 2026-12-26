@@ -10,6 +10,12 @@ export enum FuelProduct {
   Diesel = 'DIESEL',
 }
 
+// A site's tank list: how many it may have, how big one may be, and the share of its capacity it is safe to fill
+// when none is given.
+export const MAX_TANKS_PER_SITE = 12;
+export const MAX_TANK_LITRES = 500_000;
+export const SAFE_FILL_SHARE = 0.9;
+
 export enum TripStatus {
   Planned = 'PLANNED',
   InProgress = 'IN_PROGRESS',

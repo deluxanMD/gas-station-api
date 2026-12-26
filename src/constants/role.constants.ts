@@ -7,4 +7,5 @@ export enum UserRole {
   Owner = 'OWNER',
   Dispatch = 'DISPATCH',
   Accounting = 'ACCOUNTING',
+  Admin = 'ADMIN',
 }

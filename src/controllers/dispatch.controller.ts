@@ -1,5 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { z } from 'zod';
+import { UserRole } from '@/constants/role.constants';
 import {
   adjustTripSchema,
   createDipRequestSchema,
@@ -11,6 +12,7 @@ import {
   idParamSchema,
   listDipRequestsQuerySchema,
   siteSchema,
+  type SiteInput,
   trailerSchema,
   tripStatusSchema,
   truckSchema,
@@ -35,6 +37,7 @@ import { createSite, listSites, updateSite } from '@/services/site.service';
 import { createTrailer, listTrailers, updateTrailer } from '@/services/trailer.service';
 import { createTruck, listTrucks, updateTruck } from '@/services/truck.service';
 import type { AuthenticatedUser } from '@/types/auth.types';
+import { httpError } from '@/utils/httpError';
 import { validationError } from '@/utils/validationError';
 
 const parse = <T extends z.ZodTypeAny>(schema: T, value: unknown): z.output<T> => {
@@ -45,11 +48,14 @@ const parse = <T extends z.ZodTypeAny>(schema: T, value: unknown): z.output<T> =
 
 // Every handler here answers the same way; `by` is the signed-in user, for the audit columns.
 const handle =
-  (status: number, run: (req: Request, by: string) => Promise<unknown>): RequestHandler =>
+  (
+    status: number,
+    run: (req: Request, by: string, res: Response) => Promise<unknown>,
+  ): RequestHandler =>
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const user = res.locals.user as AuthenticatedUser | undefined;
-      const data = await run(req, user?.userId ?? '');
+      const data = await run(req, user?.userId ?? '', res);
       res.status(status).json({ status: 'success', data, timestamp: new Date().toISOString() });
     } catch (error) {
       next(error);
@@ -60,10 +66,20 @@ const idOf = (req: Request): number => parse(idParamSchema, req.params).id;
 
 export const forecasts = handle(200, () => getForecasts());
 
+// Tanks are part of onboarding a site, which is the administrator's job.
+const siteInput = (req: Request, res: Response): SiteInput => {
+  const input = parse(siteSchema, req.body);
+  const user = res.locals.user as AuthenticatedUser | undefined;
+  if (input.tanks && user?.userRole !== UserRole.Admin) {
+    throw httpError(403, 'Only an administrator can set a site’s tanks');
+  }
+  return input;
+};
+
 export const sites = {
   list: handle(200, () => listSites()),
-  create: handle(201, (req, by) => createSite(parse(siteSchema, req.body), by)),
-  update: handle(200, (req, by) => updateSite(idOf(req), parse(siteSchema, req.body), by)),
+  create: handle(201, (req, by, res) => createSite(siteInput(req, res), by)),
+  update: handle(200, (req, by, res) => updateSite(idOf(req), siteInput(req, res), by)),
 };
 
 export const drivers = {

@@ -27,6 +27,9 @@ const envSchema = z.object({
   SHIFT_TILL_COUNT: z.coerce.number().int().min(1).max(20).default(4),
   // Where the shop is: the business date of a shift is the calendar date there, unless the device names one.
   SHOP_TIME_ZONE: z.string().default('America/Toronto'),
+  // Only read by `npm run seed:admin`, which refuses to run in production.
+  DEMO_ADMIN_USER_ID: z.string().min(3).max(50).default('admin'),
+  DEMO_ADMIN_PASSWORD: z.string().min(6).max(128).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -2,11 +2,30 @@ import type { EquipmentType, FuelProduct, TripStatus } from '@/constants/dispatc
 
 export type ProductLitres = Record<FuelProduct, number>;
 
+export interface SiteTank {
+  tankNumber: number;
+  product: FuelProduct;
+  capacityLitres: number;
+  safeFillLitres: number;
+  bufferLitres: number;
+}
+
+export interface SiteTankRow {
+  site_id: number;
+  tank_number: number;
+  product: FuelProduct;
+  capacity_litres: number;
+  safe_fill_litres: number;
+  buffer_litres: number;
+}
+
 export interface Site {
   id: number;
   name: string;
   address: string | null;
   active: boolean;
+  // Empty until an administrator has entered them.
+  tanks: SiteTank[];
 }
 
 export interface SiteRow {

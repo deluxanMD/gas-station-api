@@ -33,7 +33,7 @@ const trip = (...litres: number[]): CreateTripInput => ({
 beforeEach(() => {
   jest
     .mocked(listSites)
-    .mockResolvedValue([{ id: 1, name: 'Main site', address: null, active: true }]);
+    .mockResolvedValue([{ id: 1, name: 'Main site', address: null, active: true, tanks: [] }]);
   jest.mocked(getLatestDips).mockResolvedValue([
     {
       siteId: 1,

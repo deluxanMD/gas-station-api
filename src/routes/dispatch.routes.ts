@@ -15,11 +15,12 @@ import {
 
 const router = Router();
 const dispatchOnly = requireRole(...DISPATCH_ROLES);
+const siteWriters = requireRole(...DISPATCH_ROLES, UserRole.Admin);
 
 // Every signed-in user may read the sites: a computer is told which one it is in.
 router.get('/sites', sites.list);
-router.post('/sites', dispatchOnly, sites.create);
-router.put('/sites/:id', dispatchOnly, sites.update);
+router.post('/sites', siteWriters, sites.create);
+router.put('/sites/:id', siteWriters, sites.update);
 
 // The station's supervisor or manager has to see that a dip has been asked for.
 router.get('/dip-requests', requireRole(...DISPATCH_ROLES, UserRole.Supervisor), dipRequests.list);

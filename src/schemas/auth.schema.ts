@@ -18,7 +18,10 @@ export const registerSchema = z
     userId: userIdSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
-    userRole: z.nativeEnum(UserRole),
+    // Registering is open to anyone, so it cannot make an administrator.
+    userRole: z
+      .nativeEnum(UserRole)
+      .refine((role) => role !== UserRole.Admin, 'This role cannot be registered'),
     updatedAt: z.string().datetime({ offset: true }).nullish(),
     updatedBy: z.string().trim().min(1).max(UPDATED_BY_MAX_LENGTH).nullish(),
   })

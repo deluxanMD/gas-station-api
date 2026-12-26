@@ -4,6 +4,9 @@ import {
   FuelProduct,
   MAX_COMPARTMENTS,
   MAX_LOADS_PER_TRIP,
+  MAX_TANK_LITRES,
+  MAX_TANKS_PER_SITE,
+  SAFE_FILL_SHARE,
   TRIP_LIST_MAX_DAYS,
   TripStatus,
 } from '@/constants/dispatch.constants';
@@ -24,10 +27,43 @@ const optionalText = (max: number): z.ZodType<string | null, z.ZodTypeDef, unkno
 
 export const idParamSchema = z.object({ id: z.coerce.number().int().positive() });
 
+const tankLitres = z.number().int().positive().max(MAX_TANK_LITRES);
+
+const siteTankSchema = z
+  .object({
+    tankNumber: z.number().int().min(1).max(99),
+    product: z.nativeEnum(FuelProduct),
+    capacityLitres: tankLitres,
+    safeFillLitres: tankLitres.optional(),
+    bufferLitres: z.number().int().nonnegative(),
+  })
+  .transform((tank) => ({
+    ...tank,
+    safeFillLitres: tank.safeFillLitres ?? Math.floor(tank.capacityLitres * SAFE_FILL_SHARE),
+  }))
+  .refine((tank) => tank.safeFillLitres <= tank.capacityLitres, {
+    message: 'Safe fill cannot be more than the capacity',
+    path: ['safeFillLitres'],
+  })
+  .refine((tank) => tank.bufferLitres < tank.safeFillLitres, {
+    message: 'Buffer must be less than the safe fill',
+    path: ['bufferLitres'],
+  });
+
 export const siteSchema = z.object({
   name: text(100),
   address: optionalText(200),
   active: z.boolean().default(true),
+  // Absent leaves the tanks as they are; given, it is the whole list.
+  tanks: z
+    .array(siteTankSchema)
+    .min(1)
+    .max(MAX_TANKS_PER_SITE)
+    .refine(
+      (tanks) => new Set(tanks.map((t) => t.tankNumber)).size === tanks.length,
+      'Each tank needs its own number',
+    )
+    .optional(),
 });
 
 export const driverSchema = z.object({
@@ -130,6 +166,7 @@ export const listDipRequestsQuerySchema = z.object({
 });
 
 export type SiteInput = z.infer<typeof siteSchema>;
+export type SiteTankInput = NonNullable<SiteInput['tanks']>[number];
 export type DriverInput = z.infer<typeof driverSchema>;
 export type TruckInput = z.infer<typeof truckSchema>;
 export type TrailerInput = z.infer<typeof trailerSchema>;
