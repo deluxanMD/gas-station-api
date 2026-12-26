@@ -1,0 +1,27 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/register'
+order: 2500
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{access_token}}'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userId": "{{user_id}}-refused",
+      "password": "{{password}}",
+      "confirmPassword": "{{password}}",
+      "userRole": "{{user_role}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // Run after Login: that user is not an administrator.
+      pm.test('rejects with 403', () => pm.response.to.have.status(403));

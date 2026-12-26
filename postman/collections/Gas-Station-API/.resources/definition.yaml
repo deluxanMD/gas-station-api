@@ -16,6 +16,15 @@ variables:
   - key: user_role
     value: 'OWNER'
     description: One of the roles.code values (e.g. MANAGER, DISPATCH)
+  - key: admin_user_id
+    value: 'admin'
+    description: DEMO_ADMIN_USER_ID used by npm run seed:admin
+  - key: admin_password
+    value: ''
+    description: DEMO_ADMIN_PASSWORD; fill in locally, do not commit it
+  - key: admin_token
+    value: ''
+    description: Set automatically by Auth / Login - admin
   - key: db_user_id
     value: ''
     description: Numeric users.id; set automatically by Auth / Login

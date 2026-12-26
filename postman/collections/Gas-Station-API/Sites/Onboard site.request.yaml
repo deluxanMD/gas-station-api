@@ -1,0 +1,17 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/sites'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "King St",
+      "address": "1 King St",
+      "tanks": [
+        { "tankNumber": 1, "product": "REGULAR", "capacityLitres": 50000, "bufferLitres": 5000 }
+      ]
+    }

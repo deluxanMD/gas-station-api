@@ -27,6 +27,15 @@ export const registerUser = async ({
   }
 };
 
+/** Creates the administrator of a database that has none; every later account is registered by an administrator. */
+export const createFirstAdmin = async (userId: string, password: string): Promise<void> => {
+  const { rows } = await pool.query('SELECT 1 FROM users WHERE user_role = $1 LIMIT 1', [
+    UserRole.Admin,
+  ]);
+  if (rows.length > 0) throw httpError(409, 'An administrator already exists');
+  await registerUser({ userId, password, userRole: UserRole.Admin });
+};
+
 export const verifyUser = async (userId: string, password: string): Promise<LoginUser | null> => {
   const { rows } = await pool.query<UserRow>(
     'SELECT id, user_id, password_hash, user_role FROM users WHERE user_id = $1',

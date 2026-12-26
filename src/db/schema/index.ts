@@ -22,6 +22,7 @@ import {
   shiftSiteColumn,
   siteSeed,
   siteTable,
+  siteTankTable,
 } from '@/db/schema/site';
 import {
   adjustmentTable,
@@ -92,6 +93,7 @@ export const schema: readonly string[] = [
   refreshTokenExpiresIndex,
   siteTable,
   siteSeed,
+  siteTankTable,
   shiftTable,
   shiftSiteColumn,
   shiftOpenIndex,

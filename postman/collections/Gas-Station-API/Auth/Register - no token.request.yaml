@@ -1,0 +1,21 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/register'
+order: 900
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userId": "{{user_id}}-refused",
+      "password": "{{password}}",
+      "confirmPassword": "{{password}}",
+      "userRole": "{{user_role}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('rejects with 401', () => pm.response.to.have.status(401));

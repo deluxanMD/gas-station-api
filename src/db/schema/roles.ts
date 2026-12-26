@@ -7,6 +7,7 @@ export const ROLES = [
   { code: UserRole.Owner, name: 'Owner' },
   { code: UserRole.Dispatch, name: 'Dispatch' },
   { code: UserRole.Accounting, name: 'Accounting' },
+  { code: UserRole.Admin, name: 'Administrator' },
 ] as const;
 
 export type RoleCode = UserRole;

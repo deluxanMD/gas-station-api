@@ -1,0 +1,21 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/login'
+order: 500
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userId": "{{admin_user_id}}",
+      "password": "{{admin_password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // Run `npm run seed:admin` first and set admin_password to DEMO_ADMIN_PASSWORD.
+      pm.test('returns 200', () => pm.response.to.have.status(200));
+      pm.collectionVariables.set('admin_token', pm.response.json().data.token);

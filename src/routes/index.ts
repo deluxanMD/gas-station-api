@@ -40,7 +40,7 @@ const secured = [requireAuth, requireOwnUserId, idempotency];
 // Records that belong to a shift may name it by the client id its device gave it.
 const shiftRecord = [...secured, resolveShiftClientId];
 
-// Health and auth stay public; everything below needs a bearer token.
+// Health and auth are mounted openly (`/auth/register` guards itself); everything below needs a bearer token.
 router.use('/health', healthRouter);
 router.use('/auth', authRouter);
 router.use('/shifts', ...secured, shiftRouter);
