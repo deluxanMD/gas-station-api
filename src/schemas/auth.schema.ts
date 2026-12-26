@@ -18,7 +18,7 @@ export const registerSchema = z
     userId: userIdSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
-    // Registering is open to anyone, so it cannot make an administrator.
+    // Administrators are made by the `seed:admin` and `create:admin` scripts only, never through the API.
     userRole: z
       .nativeEnum(UserRole)
       .refine((role) => role !== UserRole.Admin, 'This role cannot be registered'),

@@ -2,6 +2,11 @@ $kind: http-request
 method: POST
 url: '{{base_url}}/auth/register'
 order: 1500
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{admin_token}}'
 headers:
   - key: Content-Type
     value: application/json

@@ -13,6 +13,7 @@
     "start:prod": "NODE_ENV=production node dist/server.js",
     "dev": "tsx watch src/server.ts",
     "seed:admin": "tsx src/db/seedAdmin.ts",
+    "create:admin": "node dist/db/createAdmin.js",
     "type-check": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

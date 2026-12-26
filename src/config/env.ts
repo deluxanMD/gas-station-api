@@ -30,6 +30,9 @@ const envSchema = z.object({
   // Only read by `npm run seed:admin`, which refuses to run in production.
   DEMO_ADMIN_USER_ID: z.string().min(3).max(50).default('admin'),
   DEMO_ADMIN_PASSWORD: z.string().min(6).max(128).optional(),
+  // Only read by `npm run create:admin`; pass them on the command line rather than keeping them in a file.
+  FIRST_ADMIN_USER_ID: z.string().trim().min(3).max(50).optional(),
+  FIRST_ADMIN_PASSWORD: z.string().min(6).max(128).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
