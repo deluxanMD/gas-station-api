@@ -12,7 +12,7 @@ Reference material (specs, sketches, sample PDFs/spreadsheets) lives one level u
 - `npm run lint` / `npm run lint:fix` — ESLint
 - `npm run format` / `npm run format:check` — Prettier
 - `npm test` — Jest unit tests (`test:watch`, `test:coverage` also exist)
-- `npm run build` — clean + compile to `dist/`; `npm start` runs it
+- `npm run build` — clean + compile to `dist/`, then `scripts/resolveAliases.js` turns `@/` imports into relative ones; `npm start` runs it
 
 Always run `type-check`, `lint` and `test` after changes. Don't claim an endpoint works unless it was run against a real database (`npm run dev`) or says it was only unit-tested.
 

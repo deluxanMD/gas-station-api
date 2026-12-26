@@ -16,6 +16,7 @@ export default tseslint.config(
       'jest.config.js',
       'commitlint.config.js',
       'eslint.config.mjs',
+      'scripts/**',
     ],
   },
   eslint.configs.recommended,
