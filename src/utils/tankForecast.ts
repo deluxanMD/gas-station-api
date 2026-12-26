@@ -49,6 +49,7 @@ export function forecastSite(input: ForecastInput): SiteForecast {
       return {
         product,
         volumeLitres: null,
+        dipTcVolumeLitres: null,
         dipUllage90Litres: null,
         availableLitres: null,
         avgDailySalesLitres: avg === null ? null : round(avg),
@@ -70,6 +71,7 @@ export function forecastSite(input: ForecastInput): SiteForecast {
     return {
       product,
       volumeLitres: round(volume),
+      dipTcVolumeLitres: dip.volume[product],
       dipUllage90Litres: dip.ullage90[product],
       availableLitres: round(Math.max(0, dip.ullage90[product] - received - onTheWay)),
       avgDailySalesLitres: avg === null ? null : round(avg),

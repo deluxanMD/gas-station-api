@@ -45,6 +45,7 @@ describe('forecastSite', () => {
   it('takes the sales since the dip off the tank and counts the days left', () => {
     expect(tank({})).toMatchObject({
       volumeLitres: 9000,
+      dipTcVolumeLitres: 10_000,
       avgDailySalesLitres: 1000,
       daysToRunout: 9,
       availableLitres: 20_000,
@@ -97,6 +98,7 @@ describe('forecastSite', () => {
   it('knows nothing about the room in a site never dipped', () => {
     expect(tank({ dip: undefined, dipDate: null })).toMatchObject({
       volumeLitres: null,
+      dipTcVolumeLitres: null,
       availableLitres: null,
       daysToRunout: null,
     });

@@ -166,6 +166,8 @@ export interface TankForecast {
   product: FuelProduct;
   // Estimated litres in the tank now; null when the site has never been dipped.
   volumeLitres: number | null;
+  // TC volume as read on the last dip.
+  dipTcVolumeLitres: number | null;
   // 90% ullage as read on the last dip.
   dipUllage90Litres: number | null;
   // What can still be sent: the dip's ullage less what has arrived since and what is already on a planned trip.
