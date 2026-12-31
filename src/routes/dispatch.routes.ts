@@ -16,7 +16,7 @@ import {
 const router = Router();
 const dispatchOnly = requireRole(...DISPATCH_ROLES);
 const siteWriters = requireRole(...DISPATCH_ROLES, UserRole.Admin);
-// Administrators look after the fleet that dispatch plans with; only they may delete from it.
+// Administrators look after the drivers and fleet that dispatch plans with; only they may delete from it.
 const fleetWriters = requireRole(...DISPATCH_ROLES, UserRole.Admin);
 const adminOnly = requireRole(UserRole.Admin);
 
@@ -31,9 +31,9 @@ router.post('/dip-requests', dispatchOnly, dipRequests.create);
 
 router.get('/dispatch-forecasts', dispatchOnly, forecasts);
 
-router.get('/drivers', dispatchOnly, drivers.list);
-router.post('/drivers', dispatchOnly, drivers.create);
-router.put('/drivers/:id', dispatchOnly, drivers.update);
+router.get('/drivers', fleetWriters, drivers.list);
+router.post('/drivers', fleetWriters, drivers.create);
+router.put('/drivers/:id', fleetWriters, drivers.update);
 
 router.get('/trucks', fleetWriters, trucks.list);
 router.post('/trucks', fleetWriters, trucks.create);
