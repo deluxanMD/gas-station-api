@@ -34,8 +34,13 @@ import {
 } from '@/services/equipmentOutage.service';
 import { assertRoomFor, getForecasts } from '@/services/forecast.service';
 import { createSite, listSites, updateSite } from '@/services/site.service';
-import { createTrailer, listTrailers, updateTrailer } from '@/services/trailer.service';
-import { createTruck, listTrucks, updateTruck } from '@/services/truck.service';
+import {
+  createTrailer,
+  deleteTrailer,
+  listTrailers,
+  updateTrailer,
+} from '@/services/trailer.service';
+import { createTruck, deleteTruck, listTrucks, updateTruck } from '@/services/truck.service';
 import type { AuthenticatedUser } from '@/types/auth.types';
 import { httpError } from '@/utils/httpError';
 import { validationError } from '@/utils/validationError';
@@ -92,12 +97,20 @@ export const trucks = {
   list: handle(200, () => listTrucks()),
   create: handle(201, (req, by) => createTruck(parse(truckSchema, req.body), by)),
   update: handle(200, (req, by) => updateTruck(idOf(req), parse(truckSchema, req.body), by)),
+  remove: handle(200, async (req) => {
+    await deleteTruck(idOf(req));
+    return null;
+  }),
 };
 
 export const trailers = {
   list: handle(200, () => listTrailers()),
   create: handle(201, (req, by) => createTrailer(parse(trailerSchema, req.body), by)),
   update: handle(200, (req, by) => updateTrailer(idOf(req), parse(trailerSchema, req.body), by)),
+  remove: handle(200, async (req) => {
+    await deleteTrailer(idOf(req));
+    return null;
+  }),
 };
 
 export const outages = {

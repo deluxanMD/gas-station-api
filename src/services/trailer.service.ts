@@ -1,5 +1,7 @@
-import { PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
+import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
+import { EquipmentType } from '@/constants/dispatch.constants';
 import { pool } from '@/config/database';
+import { deleteOutagesFor } from '@/services/equipmentOutage.service';
 import type { TrailerInput } from '@/schemas/dispatch.schema';
 import type { Trailer, TrailerRow } from '@/types/dispatch.types';
 import { httpError } from '@/utils/httpError';
@@ -55,5 +57,28 @@ export const updateTrailer = async (
     return toTrailer(rows[0]);
   } catch (error) {
     throw duplicate(error);
+  }
+};
+
+/** Only a trailer no trip names can go; its outages go with it. Otherwise it is switched off instead. */
+export const deleteTrailer = async (id: number): Promise<void> => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rowCount } = await client.query('DELETE FROM trailer WHERE id = $1', [id]);
+    if (!rowCount) throw httpError(404, 'Trailer not found');
+    await deleteOutagesFor(client, EquipmentType.Trailer, id);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if ((error as { code?: string }).code === PG_FOREIGN_KEY_VIOLATION) {
+      throw httpError(
+        409,
+        'This trailer is on a trip, so it cannot be deleted. Deactivate it instead.',
+      );
+    }
+    throw error;
+  } finally {
+    client.release();
   }
 };

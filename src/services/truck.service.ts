@@ -1,5 +1,7 @@
-import { PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
+import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from '@/constants/database.constants';
+import { EquipmentType } from '@/constants/dispatch.constants';
 import { pool } from '@/config/database';
+import { deleteOutagesFor } from '@/services/equipmentOutage.service';
 import type { TruckInput } from '@/schemas/dispatch.schema';
 import type { Truck, TruckRow } from '@/types/dispatch.types';
 import { httpError } from '@/utils/httpError';
@@ -47,5 +49,28 @@ export const updateTruck = async (id: number, input: TruckInput, by: string): Pr
     return toTruck(rows[0]);
   } catch (error) {
     throw duplicate(error);
+  }
+};
+
+/** Only a truck no trip names can go; its outages go with it. Otherwise it is switched off instead. */
+export const deleteTruck = async (id: number): Promise<void> => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rowCount } = await client.query('DELETE FROM truck WHERE id = $1', [id]);
+    if (!rowCount) throw httpError(404, 'Truck not found');
+    await deleteOutagesFor(client, EquipmentType.Truck, id);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if ((error as { code?: string }).code === PG_FOREIGN_KEY_VIOLATION) {
+      throw httpError(
+        409,
+        'This truck is on a trip, so it cannot be deleted. Deactivate it instead.',
+      );
+    }
+    throw error;
+  } finally {
+    client.release();
   }
 };

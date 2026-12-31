@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { PG_CHECK_VIOLATION } from '@/constants/database.constants';
 import { EquipmentType } from '@/constants/dispatch.constants';
 import { pool } from '@/config/database';
@@ -63,6 +64,18 @@ export const endOutage = async (
     }
     throw error;
   }
+};
+
+/** Drops the outages of a truck or trailer that is being deleted, in the caller's transaction. */
+export const deleteOutagesFor = async (
+  client: PoolClient,
+  type: EquipmentType,
+  equipmentId: number,
+): Promise<void> => {
+  await client.query(
+    'DELETE FROM equipment_outage WHERE equipment_type = $1 AND equipment_id = $2',
+    [type, equipmentId],
+  );
 };
 
 /** Removes an outage that has not started before today: entered by mistake, or called off. */

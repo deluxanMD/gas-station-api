@@ -16,6 +16,9 @@ import {
 const router = Router();
 const dispatchOnly = requireRole(...DISPATCH_ROLES);
 const siteWriters = requireRole(...DISPATCH_ROLES, UserRole.Admin);
+// Administrators look after the fleet that dispatch plans with; only they may delete from it.
+const fleetWriters = requireRole(...DISPATCH_ROLES, UserRole.Admin);
+const adminOnly = requireRole(UserRole.Admin);
 
 // Every signed-in user may read the sites: a computer is told which one it is in.
 router.get('/sites', sites.list);
@@ -32,13 +35,15 @@ router.get('/drivers', dispatchOnly, drivers.list);
 router.post('/drivers', dispatchOnly, drivers.create);
 router.put('/drivers/:id', dispatchOnly, drivers.update);
 
-router.get('/trucks', dispatchOnly, trucks.list);
-router.post('/trucks', dispatchOnly, trucks.create);
-router.put('/trucks/:id', dispatchOnly, trucks.update);
+router.get('/trucks', fleetWriters, trucks.list);
+router.post('/trucks', fleetWriters, trucks.create);
+router.put('/trucks/:id', fleetWriters, trucks.update);
+router.delete('/trucks/:id', adminOnly, trucks.remove);
 
-router.get('/trailers', dispatchOnly, trailers.list);
-router.post('/trailers', dispatchOnly, trailers.create);
-router.put('/trailers/:id', dispatchOnly, trailers.update);
+router.get('/trailers', fleetWriters, trailers.list);
+router.post('/trailers', fleetWriters, trailers.create);
+router.put('/trailers/:id', fleetWriters, trailers.update);
+router.delete('/trailers/:id', adminOnly, trailers.remove);
 
 router.get('/equipment-outages', dispatchOnly, outages.list);
 router.post('/equipment-outages', dispatchOnly, outages.create);
